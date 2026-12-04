@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>PS2 Quiz Trainer — Planning Algorithms</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#0e1530; --card:#141c33; --card2:#1a2340;
+    --txt:#e8ecf7; --muted:#8b96b3; --line:#26304d;
+    --acc:#4f8cff; --acc2:#8b5cf6; --good:#22c55e; --bad:#ef4444;
+    --warn:#f59e0b; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#1b2a5e 0%,transparent 60%),
+               radial-gradient(900px 500px at 100% 0%,#3b1d63 0%,transparent 55%),
+               var(--bg);
+    color:var(--txt); min-height:100vh;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+  header.top{
+    position:sticky; top:0; z-index:20; backdrop-filter:blur(14px);
+    background:rgba(11,16,32,.82); border-bottom:1px solid var(--line);
+    padding:14px 18px;
+  }
+  .top-inner{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stats{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .stats b{color:var(--txt)}
+  .bar{height:6px;border-radius:99px;background:#1d2643;overflow:hidden;margin-top:10px;max-width:980px;margin-left:auto;margin-right:auto}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .35s ease}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px}
+  .chip{
+    border:1px solid var(--line); background:var(--card); color:var(--muted);
+    padding:8px 14px; border-radius:99px; cursor:pointer; font-size:13px; font-weight:600;
+    transition:.2s;
+  }
+  .chip:hover{border-color:var(--acc);color:var(--txt)}
+  .chip.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
+  .chip small{opacity:.7;font-weight:500}
+  .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+  .btn{
+    border:1px solid var(--line); background:var(--card); color:var(--txt);
+    padding:9px 16px; border-radius:11px; cursor:pointer; font-size:13px; font-weight:600;
+    transition:.2s;
+  }
+  .btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .hint{font-size:12px;color:var(--muted)}
+  details.sheet{
+    background:linear-gradient(180deg,var(--card),var(--bg2)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px 18px; margin-bottom:22px;
+  }
+  details.sheet summary{cursor:pointer;font-weight:700;color:var(--txt)}
+  details.sheet .sheet-body{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:12px;columns:2;column-gap:28px}
+  @media(max-width:720px){details.sheet .sheet-body{columns:1}}
+  details.sheet code{color:var(--acc);background:#0c1226;padding:1px 5px;border-radius:5px;font-size:12.5px}
+  details.sheet b{color:var(--txt)}
+  .card{
+    background:linear-gradient(180deg,var(--card),#121a30);
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 22px; margin-bottom:16px; box-shadow:0 8px 30px rgba(0,0,0,.22);
+    animation:rise .25s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .meta{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:11.5px}
+  .badge{background:#1e2a4d;color:#9db4ff;border:1px solid #2e3d68;padding:3px 9px;border-radius:99px;font-weight:700;letter-spacing:.3px}
+  .num{color:var(--muted)}
+  .type{color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:.6px}
+  .copy{
+    border:1px solid var(--line);background:var(--card2);color:var(--muted);
+    padding:4px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;
+    font-family:inherit;transition:.18s;margin-left:8px;white-space:nowrap;
+  }
+  .copy:hover{border-color:var(--acc);color:var(--txt)}
+  .copy.ok{border-color:var(--good);color:var(--good);background:rgba(34,197,94,.12)}
+  .q{font-size:15.5px;line-height:1.55;margin:0 0 14px;font-weight:600}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{
+    display:flex;gap:11px;align-items:flex-start;text-align:left;
+    background:var(--card2); border:1px solid var(--line); color:var(--txt);
+    padding:11px 14px; border-radius:11px; cursor:pointer; font-size:14px; line-height:1.45;
+    transition:.15s; width:100%; font-family:inherit;
+  }
+  .opt:hover{border-color:#3b4a7a}
+  .opt .mark{
+    flex:0 0 20px;width:20px;height:20px;border-radius:6px;border:2px solid #3d4a72;
+    display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;margin-top:1px;
+  }
+  .opt.multi .mark{border-radius:5px}
+  .opt.single .mark{border-radius:50%}
+  .opt.sel{border-color:var(--acc);background:#1b2a52}
+  .opt.sel .mark{background:var(--acc);border-color:var(--acc)}
+  .opt.sel .mark::after{content:"✓"}
+  .opt.correct{border-color:var(--good);background:rgba(34,197,94,.12)}
+  .opt.correct .mark{background:var(--good);border-color:var(--good)}
+  .opt.correct .mark::after{content:"✓"}
+  .opt.wrong{border-color:var(--bad);background:rgba(239,68,68,.12)}
+  .opt.wrong .mark{background:var(--bad);border-color:var(--bad)}
+  .opt.wrong .mark::after{content:"✕"}
+  .opt:disabled{cursor:default}
+  .actions{display:flex;gap:12px;align-items:center;margin-top:14px}
+  .verdict{font-size:13px;font-weight:700}
+  .verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)} .verdict.neutral{color:var(--muted)}
+  .explain{
+    display:none; margin-top:14px; padding:13px 15px; border-radius:11px;
+    background:#0d1428; border-left:3px solid var(--acc); font-size:13.5px; line-height:1.6; color:#c7d2ea;
+  }
+  .explain.show{display:block}
+  .explain b{color:var(--txt)}
+  textarea{
+    width:100%;min-height:110px;resize:vertical;background:#0d1428;color:var(--txt);
+    border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;font-size:14px;line-height:1.5;
+  }
+  textarea:focus{outline:none;border-color:var(--acc)}
+  .model{
+    display:none;margin-top:12px;padding:13px 15px;border-radius:11px;
+    background:rgba(34,197,94,.08);border-left:3px solid var(--good);font-size:13.5px;line-height:1.6;color:#cfe9d8;
+  }
+  .model.show{display:block}
+  .empty{color:var(--muted);text-align:center;padding:40px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <h1>PS2 <span>Quiz Trainer</span></h1>
+    <div class="stats">
+      <span>Отвечено <b id="s-done">0</b>/<b id="s-total">0</b></span>
+      <span>Верно <b id="s-ok">0</b></span>
+      <span>Ошибок <b id="s-bad">0</b></span>
+    </div>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+</header>
+
+<div class="wrap">
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all">Все <small>66</small></button>
+    <button class="chip" data-f="EX">Примеры <small>14</small></button>
+    <button class="chip" data-f="L04">L04 Sampling <small>14</small></button>
+    <button class="chip" data-f="L05">L05 Discrete opt <small>12</small></button>
+    <button class="chip" data-f="L06">L06 Continuous opt <small>15</small></button>
+    <button class="chip" data-f="PS2">PS2 <small>11</small></button>
+  </div>
+
+  <div class="toolbar">
+    <span class="hint">Сначала примеры — они попадутся в первую очередь. Для мультивыбора отметьте все верные варианты.</span>
+    <button class="btn" id="reset">Сбросить прогресс</button>
+  </div>
+
+  <details class="sheet">
+    <summary>Шпаргалка (открыть перед тренировкой)</summary>
+    <div class="sheet-body">
+      <p><b>RRT:</b> <code>qrand = sample</code> → <code>qnear = nearest (L1)</code> → <code>qnew = steer(qnear,qrand,s)</code> → проверить весь отрезок → добавить → <code>qnew ∈ B(qG)</code>. Вероятностно полон, не оптимален.</p>
+      <p><b>L1:</b> <code>Σ wᵢ·|wrap(Δqᵢ)|</code>, wrap в (-180,180], 170° и -170° → 20°. Веса меняют исследование, не коллизии.</p>
+      <p><b>PRM:</b> roadmap → multiquery. <b>Lazy PRM:</b> проверки рёбер отложены до использования поиском; коллизия → удалить ребро и искать заново.</p>
+      <p><b>RRT*/PRM*:</b> rewiring / уменьшающийся радиус → асимптотическая оптимальность.</p>
+      <p><b>Dijkstra = DP</b> + priority queue, пропускает «мёртвые»/∞ состояния. <b>Wavefront:</b> единичная стоимость, пакетная обработка → O(n).</p>
+      <p><b>VI:</b> backward = cost-to-go, forward = cost-to-come. <code>uT</code> нужен для неограниченной длины. Policy = оптимальное действие для каждого состояния.</p>
+      <p><b>APF:</b> <code>a = -∇U</code>, притяжение ∝ ошибке = P-регулятор; композиция <code>U_att+U_rep</code>; ловушка — локальный минимум; лечится лучшим PF (G*, гармонические) или A* сверху.</p>
+      <p><b>MPC:</b> модель, горизонт, стоимость, ограничения; на каждом шаге решаем и применяем первый вход. <code>||p-p_obs|| ≥ r_obs+r_rob+d_safe</code> — неравенство (hard constraint).</p>
+      <p><b>PS2:</b> 4 звена по 1; сетка 1° → <code>360⁴ ≈ 1.7·10¹⁰</code>; кончик на радиусе 4, 1° → <code>4·0.017 ≈ 0.07</code>.</p>
+      <p><b>Коллизии:</b> broad phase (сферы/боксы) → narrow phase (точно); implicit C_obs; проверять промежуточные конфигурации, а не только концы.</p>
+    </div>
+  </details>
+
+  <main id="list"></main>
+
+  <footer>
+    PS2 Quiz Trainer · собрано из примеров квиза, лекций L04–L06 и problem set 2.<br>
+    Ответы в примерах сверены вручную: часть галочек на скриншотах была неверной.
+  </footer>
+</div>
+
+<script>
+const Q = [
+/* ==================== EX: реальные вопросы из примеров ==================== */
+{t:"EX", q:`L04 suggests sampling the goal itself with a small probability, such as 1/100. What does this do?`,
+ o:[`It makes RRT optimal.`,
+    `The sampling sequence stays dense, but the tree usually reaches the goal faster.`,
+    `It removes the need for collision checks.`,
+    `It makes RRT complete instead of probabilistically complete.`],
+ a:[1],
+ e:`Это эвристика ускорения: случайные сэмплы никуда не исчезают, последовательность остаётся плотной, но goal подсовывается с вероятностью 1/100, поэтому дерево чаще тянется к цели. Оптимальности не даёт (для этого RRT*), полнота остаётся вероятностной, проверки коллизий нужны как раньше.`},
+
+{t:"EX", q:`Which statements about wavefront propagation and Dijkstra (L05) are correct?`,
+ o:[`Wavefront assumes unit-cost actions and processes all states with the same cost together, in batches.`,
+    `Wavefront works with arbitrary action costs.`,
+    `Dijkstra's algorithm is a form of dynamic programming.`,
+    `On a grid with a fixed number of neighbors per state, wavefront propagation runs in O(n) time, where n is the number of states.`,
+    `Dijkstra needs a termination action to work.`],
+ a:[0,2,3],
+ e:`Wavefront — частный случай Dijkstra с единичной стоимостью: состояния одинаковой стоимости обрабатываются пакетами, каждое состояние один раз, степень графа ограничена → O(n). Dijkstra — это DP (распространение cost-to-go) с ускорением через очередь. Произвольные стоимости — уже не wavefront, а Dijkstra. Терминальное действие uT нужно в VI неограниченной длины, а не Dijkstra.`},
+
+{t:"EX", q:`The obstacle-avoidance condition ||p - p_obs|| ≥ r_obs + r_rob + d_safe, from the MPC part of L06, is an inequality constraint.`,
+ o:[`True`,`False`], a:[0],
+ e:`Условие «≥» — неравенство. Оно запрещает роботу приближаться к препятствию ближе суммы радиусов и запаса d_safe; равенство означало бы касание.`},
+
+{t:"EX", q:`Why not solve PS2 the way you solved PS1, on a grid of joint angles with Dijkstra?`,
+ o:[`Dijkstra cannot handle angles.`,
+    `The obstacles are circles, not grid cells.`,
+    `At 1° resolution the 4-joint C-space has 360⁴ ≈ 1.7 × 10¹⁰ states, far too many to search.`,
+    `There is no goal configuration.`],
+ a:[2],
+ e:`4 сустава × 360 значений = 360⁴ ≈ 1.68·10¹⁰ узлов. Полный перебор такого графа не подъёмен по памяти и времени, а сэмплирование не перечисляет сетку — оно адаптирует разрешение под число сэмплов.`},
+
+{t:"EX", q:`If check_collision returns True, some joint or link segment is within R collision_threshold of an obstacle center.`,
+ o:[`True`,`False`], a:[0],
+ e:`Функция для каждого звена берёт r = радиус препятствия + collision_threshold и проверяет концы и проекцию звена на отрезок. True означает, что какое-то звено подошло к препятствию ближе допустимого (формально — ближе r_obs + collision_threshold к центру).`},
+
+{t:"EX", q:`Each link has length 1, so the stretched arm reaches 4 units. About how far does the tip move when joint 1 rotates by 1° (or ≈ 0.017 rad)?`,
+ o:[`About 1 unit.`,`About 0.017 units.`,`About 0.07 units.`,`About 4 units.`],
+ a:[2],
+ e:`Кончик вытянутой руки находится на радиусе 4 от основания. Дуга = R·θ = 4 · 0.01745 ≈ 0.0698 ≈ 0.07. Ответ 0.017 получился бы при радиусе 1, а 4 — это радиус, а не смещение.`},
+
+{t:"EX", q:`Which statements about the L1 distance used to find the nearest node are correct?`,
+ o:[`It measures the distance between the end-effector positions.`,
+    `It adds up the absolute differences of the four joint angles.`,
+    `It is the only distance that works for RRT.`,
+    `Each difference must be wrapped, so 170° and -170° are 20° apart.`,
+    `It treats 10° of rotation at the first joint the same as 10° at the last joint.`],
+ a:[1,3,4],
+ e:`L1 — расстояние в суставном пространстве: сумма |Δqᵢ| по четырём углам (с весами или без), а не расстояние между концами. Разности углов заворачиваются в (-180,180], поэтому 170° и -170° — это 20°. Без весов все суставы равноправны. L1 — не единственная возможная метрика.`},
+
+{t:"EX", q:`The number of nodes in the RRT tree is always equal to the number of states in the final plan.`,
+ o:[`True`,`False`], a:[1],
+ e:`Дерево хранит все исследованные вершины — их обычно тысячи. План — это путь от корня к цели, он содержит лишь малую часть дерева.`},
+
+{t:"EX", q:`What happens if you use joint weights (100, 1, 1, 1) in the distance function?`,
+ o:[`The nearest-node choice is dominated by joint 1, so the tree prefers nodes whose base angle matches the sample.`,
+    `The plan always becomes shorter.`,
+    `The collision checks change.`,
+    `The planner can no longer find a solution.`],
+ a:[0],
+ e:`Вес 100 делает 1° первого сустава эквивалентным 100° остальных. Ближайший узел выбирается почти исключительно по углу базы, дерево вытягивается вдоль q₁ и хуже исследует остальные измерения. Валидность и проверки коллизий не меняются, вероятностная полнота сохраняется (просто медленнее).`},
+
+{t:"EX", text:true,
+ q:`A random sample practically never equals the goal exactly. Describe the way your planner can decide it has reached the goal, and one downside of that choice.`,
+ model:`Проверять попадание в шар B(qG): distance(qnew, qgoal) ≤ ε (по L1 или евклиду), либо сэмплировать goal с малой вероятностью и проверять допуск. Минус: план заканчивается в ε-окрестности цели, а не точно в конфигурации goal; при большом ε можно «достичь» цели преждевременно/неточно, при малом — резко вырастет время. Точность решения зависит от подобранного ε.`,
+ e:`Ключевая мысль: точное равенство имеет вероятность 0, поэтому цель задаётся областью/допуском. Цена — приближённый финальный конфиг и чувствительность к выбору ε.`},
+
+{t:"EX", q:`What is the idea behind Lazy PRM?`,
+ o:[`It samples fewer points than PRM.`,
+    `Collision checks on edges are postponed until graph search actually uses those edges.`,
+    `It never checks for collisions.`,
+    `It only works when there are no obstacles.`],
+ a:[1],
+ e:`Lazy PRM строит граф, но не проверяет рёбра на коллизии заранее: проверка выполняется, только когда поиск реально пытается пройти по ребру. Если ребро в коллизии — оно удаляется и поиск перезапускается. Это экономит дорогие проверки на рёбрах, которые никогда не понадобятся. Внимание: на скриншоте был выбран неверный ответ «only works when there are no obstacles».`},
+
+{t:"EX", q:`Which statements about wavefront propagation and Dijkstra (L05) are correct? (повтор из второго квиза)`,
+ o:[`Wavefront assumes unit-cost actions and processes all states with the same cost together, in batches.`,
+    `Wavefront works with arbitrary action costs.`,
+    `Dijkstra's algorithm is a form of dynamic programming.`,
+    `On a grid with a fixed number of neighbors per state, wavefront propagation runs in O(n) time, where n is the number of states.`,
+    `Dijkstra needs a termination action to work.`],
+ a:[0,2,3],
+ e:`Тот же вопрос встретился во втором квизе. Верно: единичная стоимость + пакеты, Dijkstra — DP, O(n) при ограниченном числе соседей.`},
+
+{t:"EX", q:`An attractive potential field behaves like a proportional (P) controller: the action is proportional to the error to the goal.`,
+ o:[`True`,`False`], a:[0],
+ e:`В L06 прямо сказано: притягивающий PF — элементарный пропорциональный регулятор, действие = -∇U_att ∝ (q_goal - q), то есть пропорционально ошибке.`},
+
+{t:"EX", q:`In PS1 the rod had only 4 orientations. What is the main advantage of PS2's continuous joint angles? (варианты восстановлены — на фото обрезаны)`,
+ o:[`Continuous angles allow arbitrary configurations, but the C-space becomes too large for a grid; sampling handles it.`,
+    `Collision checking becomes more computationally efficient than in PS1.`,
+    `The arm may now pass through obstacles.`,
+    `Dijkstra can be applied directly to the continuous space.`],
+ a:[0],
+ e:`В PS1 было малое дискретное пространство из 4 ориентаций. В PS2 угол непрерывен: конфигураций бесконечно много, но при сетке 1° получаем 360⁴ состояний — поэтому используют RRT/сэмплирование, а не перебор. Сами проверки коллизий не становятся эффективнее.`},
+
+/* ==================== L04 ==================== */
+{t:"L04", q:`Why switch from a fine grid to sampling in continuous state spaces?`,
+ o:[`A fine grid is always cheaper than sampling.`,
+    `A grid forces a resolution trade-off: too fine explodes the number of states, too coarse misses detail; sampling adapts resolution to the number of samples.`,
+    `Sampling guarantees deterministic completeness.`,
+    `Sampling removes the need for collision checking.`],
+ a:[1],
+ e:`Параметр дискретизации — главная проблема сетки: мелкая сетка даёт ненужно много состояний, крупная теряет детали. Сэмплирование не фиксирует разрешение заранее — оно улучшается с числом сэмплов.`},
+
+{t:"L04", q:`What does probabilistic completeness mean?`,
+ o:[`Any existing solution is found in finite time with certainty.`,
+    `As the number of samples grows, the probability of finding an existing solution tends to 1.`,
+    `The planner never fails on any input.`,
+    `Samples form a regular grid.`],
+ a:[1],
+ e:`Слабее детерминированной полноты: гарантии «найдём за конечное время» нет, есть только сходимость вероятности успеха к 1 при числе сэмплов → ∞.`},
+
+{t:"L04", q:`What is a "dense" sampling sequence?`,
+ o:[`Samples get arbitrarily close to any configuration as the number of iterations goes to infinity.`,
+    `Samples are uniformly spaced on a grid.`,
+    `Every configuration is sampled exactly once.`,
+    `Samples avoid obstacles by construction.`],
+ a:[0],
+ e:`Плотность — это не равномерная сетка, а свойство: для любой конфигурации и любой окрестности рано или поздно появится сэмпл внутри неё. Именно из плотности следует вероятностная полнота.`},
+
+{t:"L04", q:`Why is PRM called a multiquery planner?`,
+ o:[`It builds one roadmap that can be reused for many start-goal queries.`,
+    `It runs RRT many times in parallel.`,
+    `It guarantees optimal paths for every query.`,
+    `It needs no collision checking.`],
+ a:[0],
+ e:`Сначала строится граф-дорожная карта по всему C-free, затем по нему отвечают на сколько угодно запросов. RRT, наоборот, строит дерево под конкретную пару start-goal.`},
+
+{t:"L04", q:`In Lazy PRM, what happens when graph search uses an edge that turns out to be in collision?`,
+ o:[`The whole roadmap is discarded and rebuilt from scratch.`,
+    `The edge is removed from the graph and the search is retaken.`,
+    `The planner ignores the collision and continues.`,
+    `The sample is moved to a free configuration.`],
+ a:[1],
+ e:`Lazy PRM откладывает проверки: поиск идёт по непроверенным рёбрам, и только при обнаружении коллизии ребро удаляется, а поиск перезапускается. Это дешевле, чем проверять все рёбра заранее.`},
+
+{t:"L04", q:`What does the steer function do in RRT?`,
+ o:[`Moves from qnear all the way to qrand.`,
+    `Moves from qnear toward qrand by a fixed step s, not all the way.`,
+    `Picks a random node of the tree.`,
+    `Checks the segment for collisions.`],
+ a:[1],
+ e:`steer(qnear, qrand) = qnear + s·(qrand - qnear): шаг фиксированной длины в направлении сэмпла. Если идти до конца, дерево теряет «древовидность» и мелкое исследование; маленький шаг даёт много узлов.`},
+
+{t:"L04", q:`Why does RRT explore the C-space so efficiently?`,
+ o:[`It samples only near the goal.`,
+    `The nearest node to a uniform sample tends to lie on the boundary of the tree, so the tree expands outward.`,
+    `It uses a uniform grid internally.`,
+    `It checks collisions only at the leaves.`],
+ a:[1],
+ e:`При равномерном сэмплировании ближайший узел чаще оказывается на границе дерева; новое ребро растёт наружу, в неисследованную область. Поэтому дерево быстро «расползается» по пространству.`},
+
+{t:"L04", q:`Is RRT optimal?`,
+ o:[`Yes, it returns the shortest path.`,
+    `No, it returns the first feasible path found; the result depends strongly on the sampling order.`,
+    `Yes, if the step size is small enough.`,
+    `No, and it is never used in practice.`],
+ a:[1],
+ e:`RRT — вероятностно полный, но не оптимальный: важен порядок сэмплов, путь может быть сильно длиннее оптимального. Оптимальность появляется в RRT* за счёт rewiring.`},
+
+{t:"L04", q:`What does RRT* add compared with RRT?`,
+ o:[`It samples the goal every iteration.`,
+    `It rewires the local tree (chooses the best parent, reconnects neighbors) to reduce path cost, becoming asymptotically optimal.`,
+    `It removes collision checking.`,
+    `It uses a grid instead of sampling.`],
+ a:[1],
+ e:`RRT* при добавлении узла рассматривает соседей: выбирает родителя с минимальной стоимостью и переподключает соседей, если через новый узел путь дешевле. Отсюда асимптотическая оптимальность.`},
+
+{t:"L04", q:`In PRM*, how does the connection radius behave as the number of samples grows?`,
+ o:[`It grows linearly.`,
+    `It stays constant.`,
+    `It shrinks with the number of samples.`,
+    `It alternates randomly.`],
+ a:[2],
+ e:`Чтобы сохрнить асимптотическую оптимальность, радиус соединения новых узлов уменьшается с ростом числа сэмплов: граф становится плотнее локально, а не забивается дальними рёбрами.`},
+
+{t:"L04", q:`What is the two-phase strategy in collision detection?`,
+ o:[`First narrow (exact), then broad (approximate).`,
+    `Broad phase uses cheap bounding volumes (spheres/boxes); narrow phase computes exact collisions only where needed.`,
+    `Check only the start and goal configurations.`,
+    `Use a grid instead of geometry.`],
+ a:[1],
+ e:`Broad phase быстро отсекает заведомо далёкие пары через сферы/боксы; narrow phase точно проверяет геометрию только для подозрительных пар. Это стандартное ускорение.`},
+
+{t:"L04", q:`Why build an implicit representation of C_obs instead of the explicit one?`,
+ o:[`Explicit construction is too costly, so collisions are checked on demand at sampled configurations.`,
+    `Implicit representations are always exact.`,
+    `Explicit C_obs cannot represent circles.`,
+    `Implicit representation removes collisions.`],
+ a:[0],
+ e:`Явное построение C_obs в многомерном пространстве непрактично. Сэмплирование строит его неявно: проверяем коллизию в конкретной конфигурации, когда она понадобилась.`},
+
+{t:"L04", q:`What is the main drawback of sampling-based planning?`,
+ o:[`It cannot work in high dimensions.`,
+    `It gives only probabilistic guarantees: it may fail to converge or run extremely long, and the convergence rate is hard to bound.`,
+    `It requires a predefined grid.`,
+    `It cannot handle obstacles.`],
+ a:[1],
+ e:`Плюс сэмплирования — работа в высокой размерности, где сетка невозможна. Минус — только вероятностные гарантии: возможны долгие прогоны без сходимости, а сложность/скорость сходимости трудно оценить.`},
+
+{t:"L04", q:`Why must collision be checked at intermediate configurations between two endpoints?`,
+ o:[`Because endpoints are never collision-free.`,
+    `Endpoints can be collision-free while the swept links hit an obstacle in between, so the connecting segment must be sampled.`,
+    `Because angles cannot be interpolated.`,
+    `To make the path optimal.`],
+ a:[1],
+ e:`Свободные концы не гарантируют свободный отрезок: звено при движении может «пронестись» через препятствие. Поэтому отрезок в C-пространстве дискретизируют (angle_linspace) и проверяют каждую промежуточную конфигурацию.`},
+
+/* ==================== L05 ==================== */
+{t:"L05", q:`What does backward value iteration compute?`,
+ o:[`The optimal cost-to-come from the start.`,
+    `The optimal cost-to-go G*(x) from each state to the goal.`,
+    `The shortest path in a grid.`,
+    `The set of all collision-free states.`],
+ a:[1],
+ e:`Backward VI идёт от цели назад и вычисляет оптимальную стоимость «дойти до цели» из каждого состояния. Forward VI — зеркально — стоимость прийти из старта (cost-to-come).`},
+
+{t:"L05", q:`Which equation is the Bellman equation for the optimal cost-to-go?`,
+ o:[`G*(x) = max_u l(x,u)`,
+    `G*(x) = min_u [ l(x,u) + G*(f(x,u)) ]`,
+    `G*(x) = l(x,u) - G*(f(x,u))`,
+    `G*(x) = Σ_x l(x,u)`],
+ a:[1],
+ e:`Стоимость из состояния = минимум по действиям из (шаговая стоимость + оптимальная стоимость из следующего состояния). Это рекурсивная форма принципа оптимальности — основа DP.`},
+
+{t:"L05", q:`Why is the termination action uT needed in value iteration of unspecified length?`,
+ o:[`To make actions unit-cost.`,
+    `It keeps the state unchanged with zero future cost, so VI can converge to a stationary G* for any horizon.`,
+    `To guarantee collision avoidance.`,
+    `To compute the L1 distance.`],
+ a:[1],
+ e:`Без фиксированной длины плана нужно уметь «остановиться»: uT оставляет состояние на месте и не накапливает стоимость. Тогда итерации сходятся к стационарной функции G*, а не зависят от K.`},
+
+{t:"L05", q:`How is Dijkstra related to dynamic programming?`,
+ o:[`It is unrelated to DP.`,
+    `It is a form of DP with efficiency improvements: a priority queue and skipping unvisited/dead states.`,
+    `It is a sampling-based method.`,
+    `It only works for continuous spaces.`],
+ a:[1],
+ e:`Dijkstra распространяет оптимальные стоимости подобно DP, но не пересчитывает заведомо бесконечные («не посещённые») и стационарные («мёртвые») состояния; очередь обрабатывает только те, где стоимость ещё может измениться.`},
+
+{t:"L05", q:`Why teach value iteration if Dijkstra already solves optimal planning?`,
+ o:[`Dijkstra is incorrect for discrete graphs.`,
+    `VI avoids priority-queue overhead and generalizes to continuous, continuous-time and stochastic problems; Dijkstra is a special case.`,
+    `VI is always faster on grids.`,
+    `Dijkstra cannot handle unit costs.`],
+ a:[1],
+ e:`Очередь с приоритетом может быть дорогой, а VI — более общий инструмент: он переносится на непрерывные пространства, непрерывное время и стохастику. Dijkstra — эффективная специализация DP для дискретных графов.`},
+
+{t:"L05", q:`What is a policy (feedback plan)?`,
+ o:[`A single open-loop sequence of actions.`,
+    `A table/function that maps every state to the optimal action.`,
+    `A set of collision-free states.`,
+    `A random sampling sequence.`],
+ a:[1],
+ e:`Policy π(x) даёт оптимальное действие из любого состояния — это и есть feedback plan. Из него план получается как последовательность переходов до цели.`},
+
+{t:"L05", q:`A policy is robust to perturbations because it is defined for every state.`,
+ o:[`True`,`False`], a:[0],
+ e:`Если система отклонилась от оптимальной траектории, policy всё равно знает оптимальное действие из нового состояния, и план корректируется. Open-loop последовательность такой устойчивости не даёт.`},
+
+{t:"L05", q:`What is a navigation function?`,
+ o:[`Any function that decreases over time.`,
+    `A potential function whose greedy descent reaches the goal from any state from which the goal is reachable.`,
+    `A cost function with a unique minimum at the start.`,
+    `A random potential field.`],
+ a:[1],
+ e:`Навигационная функция гарантирует сходимость жадного спуска в цель из любой достижимой точки. Dijkstra, например, строит оптимальную навигационную функцию.`},
+
+{t:"L05", q:`Why does wavefront propagation run in O(n) time?`,
+ o:[`Because it uses a priority queue.`,
+    `Because all actions have unit cost, states of equal cost are processed in batches, and each state is processed once.`,
+    `Because it only visits the goal.`,
+    `Because the grid is one-dimensional.`],
+ a:[1],
+ e:`Единичная стоимость означает, что достаточно обрабатывать «фронт» состояний пакетами: каждое состояние попадает в обработку один раз, а число соседей фиксировано → линейная сложность.`},
+
+{t:"L05", q:`What is the relation between wavefront propagation and Dijkstra?`,
+ o:[`Wavefront is a simplified Dijkstra for unit-cost actions.`,
+    `Wavefront is a sampling-based planner.`,
+    `They are unrelated.`,
+    `Wavefront requires a termination action.`],
+ a:[0],
+ e:`Wavefront — частный случай дискретной оптимальной навигационной функции и упрощение Dijkstra: единичные стоимости позволяют обрабатывать одинаковые стоимости пакетами.`},
+
+{t:"L05", q:`What is the purpose of the maximum-clearance algorithm (NF2)?`,
+ o:[`To find the shortest possible path.`,
+    `To keep the path away from obstacles by building a skeleton at points where wavefronts meet, then searching on it.`,
+    `To remove all obstacles.`,
+    `To compute L1 distance.`],
+ a:[1],
+ e:`Оптимальные пути часто прижимаются к препятствиям. NF2 запускает wavefront от границ препятствий; фронты встречаются в точках максимального клиренса — из них строится скелет, по которому затем ищется путь.`},
+
+{t:"L05", q:`What is the difference between backward and forward value iteration?`,
+ o:[`Backward computes cost-to-go, forward computes cost-to-come.`,
+    `Backward uses Dijkstra, forward uses A*.`,
+    `Forward needs no costs.`,
+    `They are identical.`],
+ a:[0],
+ e:`Backward VI идёт от цели и даёт стоимость «до цели»; forward VI идёт от старта и даёт стоимость «из старта». Обе формы основаны на одном принципе оптимальности.`},
+
+/* ==================== L06 ==================== */
+{t:"L06", q:`In continuous feedback planning, what is a vector field?`,
+ o:[`A set of sampled configurations.`,
+    `A function assigning a direction/action to every state — a feedback plan.`,
+    `A cost function on the goal set.`,
+    `A collision-checking routine.`],
+ a:[1],
+ e:`Векторное поле задаёт в каждой точке пространства направление движения (действие). Это и есть непрерывный feedback plan; в курсе действия трактуются как скорости.`},
+
+{t:"L06", q:`Which direction does an artificial potential field follow?`,
+ o:[`The positive gradient of the potential.`,
+    `The negative gradient of the potential.`,
+    `A random direction.`,
+    `The direction to the nearest obstacle.`],
+ a:[1],
+ e:`Действие = -∇U: движемся в сторону уменьшения потенциала. Притягивающий PF тянет к цели, отталкивающий — от препятствий.`},
+
+{t:"L06", q:`How are attractive and repulsive potential fields composed?`,
+ o:[`By multiplication only.`,
+    `By superposition: U = U_att + U_rep, and the plan follows the resulting gradient.`,
+    `By choosing one of them randomly.`,
+    `They cannot be composed.`],
+ a:[1],
+ e:`Поля складываются (принцип суперпозиции), и робот следует градиенту суммарного потенциала. Это просто, но именно сумма и создаёт локальные минимумы.`},
+
+{t:"L06", q:`What is the main failure mode of artificial potential fields?`,
+ o:[`They are too slow to compute.`,
+    `The robot can get trapped in a local minimum where attraction and repulsion balance.`,
+    `They cannot represent obstacles.`,
+    `They require a grid.`],
+ a:[1],
+ e:`В точке, где суммарный градиент обнуляется, робот останавливается, не дойдя до цели. Это классическая проблема APF, особенно в узких проходах и U-образных препятствиях.`},
+
+{t:"L06", q:`Which techniques mitigate local minima in potential fields?`,
+ o:[`Use better potentials (optimal cost-to-go, harmonic functions).`,
+    `Add a hierarchical/global planner (e.g., A*) on top of the PF.`,
+    `Increase the repulsive gain indefinitely.`,
+    `Remove the attractive field.`],
+ a:[0,1],
+ e:`Два основных направления: проектировать потенциал без ложных минимумов (G*, гармонические функции) или добавить верхний уровень планирования (A*/дискретный план), который выводит из ловушки. Простое увеличение отталкивания проблему не решает.`},
+
+{t:"L06", q:`Why are potential fields attractive in practice?`,
+ o:[`They guarantee global optimality.`,
+    `The action is computed online for the current state, with no precomputed global plan.`,
+    `They never fail.`,
+    `They need no model of the obstacle.`],
+ a:[1],
+ e:`PF можно вычислять в реальном времени для любого состояния — не нужен заранее построенный глобальный план. Цена — отсутствие глобальных гарантий и локальные минимумы.`},
+
+{t:"L06", q:`What property does a funnel have?`,
+ o:[`From any starting point inside it, the plan converges to a small goal region.`,
+    `It guarantees the shortest path.`,
+    `It repels the robot from the goal.`,
+    `It is a type of collision checker.`],
+ a:[0],
+ e:`Воронка — область, из любой точки которой движение сходится в малую целевую область. Набор воронок покрывает пространство, образуя глобальный feedback plan.`},
+
+{t:"L06", q:`How can the optimal cost-to-go G* be represented in a continuous state space?`,
+ o:[`By storing a table for every real number.`,
+    `By a parametric family (polynomials, neural networks, etc.) whose parameters are updated iteratively, or by interpolation on a discrete structure.`,
+    `By sampling only the goal.`,
+    `G* cannot be approximated.`],
+ a:[1],
+ e:`Непрерывное пространство бесконечно, хранить таблицу нельзя. Используют параметрические аппроксимации (полиномы, tensor-train, нейросети) или интерполяцию по соседям/симплексам.`},
+
+{t:"L06", q:`In ẋ = Ax + Bu, what do A and B represent?`,
+ o:[`A maps inputs to states; B is the output.`,
+    `A is the transition/dynamics matrix; B maps inputs to state changes.`,
+    `A is the cost matrix; B is the constraint.`,
+    `Both are outputs.`],
+ a:[1],
+ e:`A описывает собственную динамику системы (как состояние меняется само), B — влияние управляющего входа на производную состояния. C и D отвечают за выход.`},
+
+{t:"L06", q:`In a quadratic cost, what are the roles of Q and R?`,
+ o:[`Q penalizes control effort; R penalizes state error.`,
+    `Q penalizes state error; R penalizes control effort.`,
+    `Both penalize time.`,
+    `Q is a constraint; R is a weight.`],
+ a:[1],
+ e:`Q — вес штрафа за отклонение состояния (ошибку), R — за использование управления. Баланс Q/R задаёт агрессивность vs экономию энергии.`},
+
+{t:"L06", q:`What is the difference between hard and soft constraints?`,
+ o:[`Hard constraints must be satisfied; soft ones may be violated with a penalty.`,
+    `Soft constraints are always satisfied; hard ones are optional.`,
+    `They are the same.`,
+    `Hard constraints apply only to states.`],
+ a:[0],
+ e:`Жёсткие ограничения обязательны для допустимости решения; мягкие можно нарушить, но за это платим штраф в целевой функции.`},
+
+{t:"L06", q:`What is the core idea of Model Predictive Control (MPC)?`,
+ o:[`Solve the optimization once offline and execute the whole plan.`,
+    `At each step solve a finite-horizon optimization, apply only the first input, then re-plan (receding horizon).`,
+    `Use only a proportional controller.`,
+    `Ignore constraints to simplify.`],
+ a:[1],
+ e:`MPC на каждом шаге решает задачу на горизонте с моделью, стоимостью и ограничениями, применяет первый вход и повторяет с новым состоянием. Поэтому он умеет учитывать ограничения и обратную связь.`},
+
+{t:"L06", q:`What are the components of an optimization problem?`,
+ o:[`Objective function.`,
+    `Decision variables.`,
+    `Constraints.`,
+    `Random seed.`],
+ a:[0,1,2],
+ e:`Задача оптимизации = цель (минимизируемая стоимость или максимизируемое вознаграждение) + переменные решения + ограничения. Случайный seed к постановке не относится.`},
+
+{t:"L06", q:`Why does MPC need a model of the system?`,
+ o:[`To predict future states and evaluate cost/constraints over the horizon.`,
+    `To compute the L1 distance.`,
+    `To avoid collision checking.`,
+    `To sample configurations.`],
+ a:[0],
+ e:`Без модели нельзя предсказать, к какому состоянию приведёт последовательность входов, а значит нельзя оценить стоимость и проверить ограничения на горизонте.`},
+
+{t:"L06", q:`How does LQR differ from MPC?`,
+ o:[`LQR handles constraints; MPC does not.`,
+    `LQR solves unconstrained linear-quadratic problems; MPC can include constraints and re-plans over a horizon.`,
+    `They are identical.`,
+    `MPC is only for discrete states.`],
+ a:[1],
+ e:`LQR — аналитическое решение для линейной квадратичной задачи без ограничений. MPC — численная оптимизация на горизонте, которая естественно включает ограничения и перепланирование.`},
+
+/* ==================== PS2 ==================== */
+{t:"PS2", q:`Why can't PS2 be solved by a 1° grid over joint angles plus Dijkstra?`,
+ o:[`Dijkstra cannot handle angles.`,
+    `The obstacles are circles, not grid cells.`,
+    `360⁴ ≈ 1.7 × 10¹⁰ states are far too many to search.`,
+    `There is no goal configuration.`],
+ a:[2],
+ e:`Четыре сустава по 360 значений дают ~1.7·10¹⁰ состояний. Это неподъёмно для полного поиска, поэтому используется сэмплирование.`},
+
+{t:"PS2", q:`Why check a sequence of intermediate configurations between q1 and q2?`,
+ o:[`Because collision-free endpoints imply a collision-free segment.`,
+    `Because a link can sweep through an obstacle between two free configurations, so the whole connecting segment must be sampled.`,
+    `To make the path optimal.`,
+    `Because angles cannot be interpolated.`],
+ a:[1],
+ e:`Свободные концы ничего не гарантируют: при движении звено заметает область и может задеть препятствие. Поэтому отрезок разбивают (angle_linspace) и проверяют каждую промежуточную конфигурацию.`},
+
+{t:"PS2", q:`What is the trade-off when choosing the number of interpolation steps for a segment collision check?`,
+ o:[`More steps are always better and free.`,
+    `More steps give a more accurate swept-volume check but cost more; too few steps can miss a collision.`,
+    `Fewer steps are always more accurate.`,
+    `The number of steps does not matter.`],
+ a:[1],
+ e:`Чем мельче шаг, тем точнее проверка (меньше шанс проскочить препятствие), но тем дороже: на каждый отрезок приходится больше проверок. Выбор — компромисс точность/время.`},
+
+{t:"PS2", q:`What distance is used to find the nearest node in PS2?`,
+ o:[`Euclidean distance between end-effectors.`,
+    `Sum of weighted absolute wrapped differences of the four joint angles.`,
+    `Manhattan distance on a grid.`,
+    `Number of links that collide.`],
+ a:[1],
+ e:`L1 в суставном пространстве: distance = Σ wᵢ·|wrap(q2ᵢ - q1ᵢ)|. Без весов все суставы равноправны; веса меняют приоритеты исследования.`},
+
+{t:"PS2", q:`What is angle_difference(170°, -170°)?`,
+ o:[`340°`,`20°`,`-340°`,`0°`],
+ a:[1],
+ e:`Разность заворачивается в (-180,180]: 170 - (-170) = 340 → 340 - 360 = -20, по модулю 20°. Поэтому 170° и -170° — соседние углы, а не далёкие.`},
+
+{t:"PS2", q:`What does angle_linspace(start, end, n) return?`,
+ o:[`n random angles.`,
+    `n+1 configurations interpolated between start and end, wrapping at ±180°.`,
+    `The midpoint only.`,
+    `The L1 distance.`],
+ a:[1],
+ e:`Функция строит n шагов от start к end (итого n+1 конфигурация по каждому суставу), сохраняя углы в диапазоне (-180,180]. Это и есть дискретизация отрезка для проверки коллизий.`},
+
+{t:"PS2", q:`What happens if you increase the maximum RRT step size?`,
+ o:[`Branches become longer: fewer nodes are needed, exploration is coarser, and each segment collision check is more expensive.`,
+    `The plan always becomes optimal.`,
+    `Collision checks become unnecessary.`,
+    `The tree cannot grow.`],
+ a:[0],
+ e:`Больший шаг — длиннее ветви, меньше узлов, но грубее исследование и дороже проверка каждого отрезка; мелкие проходы можно исследовать хуже. Меньший шаг — больше узлов и проверок, но плотнее дерево.`},
+
+{t:"PS2", q:`Is the RRT plan in PS2 optimal?`,
+ o:[`Yes, it minimizes path length.`,
+    `No: it returns the first feasible path found and depends on the sampling order.`,
+    `Yes, if the step size is 10°.`,
+    `Only when there are no obstacles.`],
+ a:[1],
+ e:`RRT не оптимизирует стоимость: он находит первый достижимый путь, который сильно зависит от случайной последовательности сэмплов. Для оптимальности нужен RRT* (rewiring).`},
+
+{t:"PS2", q:`How does the planner typically decide it has reached the goal?`,
+ o:[`By requiring qnew to equal qgoal exactly.`,
+    `By checking whether qnew lies in a tolerance ball around qgoal (e.g., L1 distance ≤ ε).`,
+    `By checking only the start configuration.`,
+    `By counting tree nodes.`],
+ a:[1],
+ e:`Вероятность точного совпадения с случайным сэмплом равна нулю, поэтому цель задают областью B(qG): distance(qnew, qgoal) ≤ ε. Минус — финальная конфигурация приближённая, качество зависит от ε.`},
+
+{t:"PS2", q:`Why are joint angles represented in (-180°, 180°]?`,
+ o:[`Because negative angles are forbidden.`,
+    `Angles are periodic: wrapping into one period keeps the representation unique and lets distances use the shortest angular difference.`,
+    `To make the arm shorter.`,
+    `Because Dijkstra requires it.`],
+ a:[1],
+ e:`Угол периодичен: q и q+360° — одно и то же положение. Заворачивание в один период даёт единственное представление и позволяет считать разность по кратчайшей дуге.`},
+
+{t:"PS2", q:`What does changing joint weights in the distance function affect?`,
+ o:[`Collision validity.`,
+    `Which nodes count as "nearest", thus exploration priorities — but not the validity of configurations.`,
+    `The number of obstacles.`,
+    `The goal definition.`],
+ a:[1],
+ e:`Веса меняют метрику поиска ближайшего узла: дерево сильнее тянется по «тяжёлым» суставам. Проверки коллизий и допустимость конфигураций от метрики не зависят.`}
+];
+
+/* ---------------- state ---------------- */
+/* Прогресс хранится только в памяти: перезапуск страницы = чистый лист. */
+try { localStorage.removeItem("ps2quiz_v1"); } catch(e){}
+let state = {};
+let filter = "all";
+
+const $ = s => document.querySelector(s);
+const list = $("#list");
+
+function save(){ /* намеренно ничего не сохраняем между запусками */ }
+function st(id){ return state[id] || (state[id] = {sel:[], checked:false, revealed:false, text:""}); }
+function eq(a,b){ return a.length===b.length && a.slice().sort().join(",")===b.slice().sort().join(","); }
+
+function isObjective(q){ return !q.text; }
+function isAnswered(q, id){
+  const s = st(id);
+  if(q.text) return s.revealed;
+  return s.checked;
+}
+function isCorrect(q, id){
+  const s = st(id);
+  return q.text ? true : eq(s.sel, q.a);
+}
+
+function render(){
+  const items = Q.map((q,i)=>({q, id:"q"+i, idx:i})).filter(x => filter==="all" || x.q.t===filter);
+  list.innerHTML = items.length ? "" : '<div class="empty">Нет вопросов в этой категории.</div>';
+  const frag = document.createDocumentFragment();
+  items.forEach(({q,id}, n) => frag.appendChild(card(q,id,n+1)));
+  list.appendChild(frag);
+  updateStats();
+}
+
+function card(q,id,n){
+  const s = st(id);
+  const el = document.createElement("article");
+  el.className = "card";
+  const typeLabel = q.text ? "открытый ответ" : (q.a.length>1 ? "несколько ответов" : (q.o.length===2 && q.o[0]==="True" ? "верно / неверно" : "один ответ"));
+  let opts = "";
+  if(q.text){
+    opts = `<textarea data-id="${id}" placeholder="Напиши свой ответ, затем сверь с эталоном...">${escapeHtml(s.text||"")}</textarea>
+            <div class="actions"><button class="btn primary" data-reveal="${id}">Показать эталон</button></div>
+            <div class="model ${s.revealed?"show":""}"><b>Эталон:</b> ${q.model}</div>`;
+  } else {
+    opts = `<div class="opts">` + q.o.map((o,i)=>{
+      let cls = "opt " + (q.a.length>1 ? "multi" : "single");
+      if(s.sel.includes(i)) cls += " sel";
+      if(s.checked){
+        if(q.a.includes(i)) cls += " correct";
+        else if(s.sel.includes(i)) cls += " wrong";
+      }
+      return `<button class="${cls}" data-id="${id}" data-i="${i}" ${s.checked?"disabled":""}><span class="mark"></span><span>${o}</span></button>`;
+    }).join("") + `</div>`;
+  }
+  let verdict = "";
+  if(!q.text && s.checked){
+    verdict = eq(s.sel,q.a) ? '<span class="verdict ok">Верно</span>' : '<span class="verdict no">Неверно — зелёным отмечены правильные варианты</span>';
+  }
+  const action = q.text ? "" : `<div class="actions"><button class="btn primary" data-check="${id}" ${s.checked?"disabled":""}>Проверить</button>${verdict}</div>`;
+  el.innerHTML = `
+    <div class="meta"><span class="badge">${q.t}</span><span class="num">#${n}</span><span class="type">${typeLabel}</span><button class="copy" data-copy="${id}" title="Скопировать вопрос, ответ и разбор для другой нейросети">Копировать</button></div>
+    <p class="q">${q.q}</p>
+    ${opts}
+    ${action}
+    <div class="explain ${(s.checked||s.revealed)?"show":""}"><b>Почему:</b> ${q.e}</div>`;
+  return el;
+}
+
+function escapeHtml(t){ return String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function copyPayload(id){
+  const q = Q[+id.slice(1)];
+  const topic = {EX:"Примеры из квиза",L04:"L04 Sampling-Based Planning",L05:"L05 Discrete Optimal Planning",L06:"L06 Continuous Optimal Planning",PS2:"PS2 RRT"}[q.t] || q.t;
+  let t = `Тема: ${q.t} — ${topic}\n\nВопрос:\n${q.q}\n`;
+  if(q.text){
+    t += `\nЭталонный ответ:\n${q.model}\n`;
+  } else {
+    t += `\nВарианты:\n` + q.o.map((o,j)=>`${j+1}. ${o}${q.a.includes(j)?"   <-- верный":""}`).join("\n");
+    t += `\n\nПравильные ответы: ${q.a.map(x=>x+1).join(", ")}\n`;
+  }
+  if(q.e) t += `\nПочему:\n${q.e}\n`;
+  return t;
+}
+
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove();
+    return ok;
+  }
+}
+
+function updateStats(){
+  const total = Q.filter(isObjective).length;
+  let done=0, ok=0, bad=0;
+  Q.forEach((q,i)=>{
+    const id="q"+i;
+    if(isObjective(q) && st(id).checked){
+      done++;
+      if(isCorrect(q,id)) ok++; else bad++;
+    }
+  });
+  $("#s-total").textContent = total;
+  $("#s-done").textContent = done;
+  $("#s-ok").textContent = ok;
+  $("#s-bad").textContent = bad;
+  const answeredAll = Q.filter((q,i)=>isAnswered(q,"q"+i)).length;
+  $("#progress").style.width = (answeredAll / Q.length * 100).toFixed(1) + "%";
+}
+
+list.addEventListener("click", e=>{
+  const cp = e.target.closest("[data-copy]");
+  if(cp){
+    const btn = cp, id = cp.dataset.copy, old = btn.textContent;
+    copyText(copyPayload(id)).then(ok=>{
+      btn.textContent = ok ? "Скопировано ✓" : "Не удалось";
+      btn.classList.add("ok");
+      setTimeout(()=>{ btn.textContent = old; btn.classList.remove("ok"); }, 1400);
+    });
+    return;
+  }
+  const opt = e.target.closest(".opt");
+  if(opt){
+    const id = opt.dataset.id, i = +opt.dataset.i;
+    const qi = +id.slice(1), q = Q[qi], s = st(id);
+    if(s.checked) return;
+    if(q.a.length>1){
+      s.sel = s.sel.includes(i) ? s.sel.filter(x=>x!==i) : s.sel.concat(i).sort((a,b)=>a-b);
+    } else {
+      s.sel = [i];
+    }
+    save(); render();
+    return;
+  }
+  const chk = e.target.closest("[data-check]");
+  if(chk){
+    const id = chk.dataset.check, s = st(id);
+    if(!s.sel.length){ alert("Выбери хотя бы один вариант."); return; }
+    s.checked = true; save(); render();
+    return;
+  }
+  const rev = e.target.closest("[data-reveal]");
+  if(rev){
+    const id = rev.dataset.reveal, s = st(id);
+    s.revealed = true; save(); render();
+  }
+});
+
+list.addEventListener("input", e=>{
+  if(e.target.tagName==="TEXTAREA"){
+    const s = st(e.target.dataset.id);
+    s.text = e.target.value; save();
+  }
+});
+
+$("#chips").addEventListener("click", e=>{
+  const chip = e.target.closest(".chip");
+  if(!chip) return;
+  filter = chip.dataset.f;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c===chip));
+  render();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+$("#reset").addEventListener("click", ()=>{
+  if(!confirm("Сбросить весь прогресс?")) return;
+  state = {}; save(); render();
+});
+
+render();
+</script>
+</body>
+</html>

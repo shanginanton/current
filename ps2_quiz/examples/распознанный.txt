@@ -1,0 +1,151 @@
+Вот распознанный текст со всех предоставленных скриншотов. Я сгруппировал вопросы по порядку, удалив дубликаты, которые появлялись на разных фото.
+
+**Фото 1**
+**Question 1** (1 pts)
+L04 suggests sampling the goal itself with a small probability, such as 1/100. What does this do?
+*   [ ] It makes RRT optimal.
+*   [ ] The sampling sequence stays dense, but the tree usually reaches the goal faster.
+*   [ ] It removes the need for collision checks.
+*   [ ] It makes RRT complete instead of probabilistically complete.
+
+**Question 2** (1 pts)
+Which statements about wavefront propagation and Dijkstra (L05) are...
+
+---
+
+**Фото 2**
+**Question 2** (1 pts)
+Which statements about wavefront propagation and Dijkstra (L05) are correct?
+*   [ ] Wavefront assumes unit-cost actions and processes all states with the same cost together, in batches.
+*   [ ] • Wavefront works with arbitrary action costs.
+*   [ ] Dijkstra's algorithm is a form of dynamic programming.
+*   [ ] On a grid with a fixed number of neighbors per state, wavefront propagation runs in O(n) time, where n is the number of states.
+*   [ ] Dijkstra needs a termination action to work.
+
+**Question 3** (1 pts)
+...
+
+---
+
+**Фото 3**
+**Question 3** (1 pts)
+The obstacle-avoidance condition ||p - p_obs|| ≥ r_obs + r_rob + d_safe, from the MPC part of L06, is an inequality constraint.
+*   ( ) True
+*   ( ) False
+
+**Question 4** (1 pts)
+Why not solve PS2 the way you solved PS1, on a grid of joint angles with Dijkstra?
+
+---
+
+**Фото 4**
+**Question 4** (1 pts)
+Why not solve PS2 the way you solved PS1, on a grid of joint angles with Dijkstra?
+*   ( ) Dijkstra cannot handle angles.
+*   ( ) The obstacles are circles, not grid cells.
+*   (•) At 1° resolution the 4-joint C-space has 360⁴ ≈ 1.7 × 10¹⁰ states, far too many to search.
+*   ( ) There is no goal configuration.
+
+**Question 5** (1 pts)
+...
+
+---
+
+**Фото 5**
+**Question 5** (1 pts)
+If check_collision returns True, some joint or link segment is within R collision_threshold of an obstacle center.
+*   (•) True
+*   ( ) False
+
+**Question 6** (1 pts)
+Each link has length 1, so the stretched arm reaches 4 units. About how far does the tip move when joint 1 rotates by 1° (or ≈ 0.017 rad)?
+
+---
+
+**Фото 6**
+**Question 6** (1 pts)
+Each link has length 1, so the stretched arm reaches 4 units. About how far does the tip move when joint 1 rotates by 1° (or ≈ 0.017 rad)?
+*   ( ) About 1 unit.
+*   ( ) About 0.017 units.
+*   ( ) About 0.07 units.
+*   ( ) About 4 units.
+
+**Question 7** (1 pts)
+...
+
+---
+
+**Фото 7**
+**Question 7** (1 pts)
+Which statements about the L1 distance used to find the nearest node are correct?
+*   [ ] It measures the distance between the end-effector positions.
+*   [•] It adds up the absolute differences of the four joint angles.
+*   [ ] It is the only distance that works for RRT.
+*   [ ] Each difference must be wrapped, so 170° and -170° are 20° apart.
+*   [•] It treats 10° of rotation at the first joint the same as 10° at the last joint.
+
+**Question 8** (1 pts)
+...
+
+---
+
+**Фото 8**
+**Question 8** (1 pts)
+The number of nodes in the RRT tree is always equal to the number of states in the final plan.
+*   ( ) True
+*   ( ) False
+
+**Question 9** (1 pts)
+What happens if you use joint weights (100, 1, 1, 1) in the distance function?
+*   ( ) The nearest-node choice is dominated by joint 1, so the tree prefers nodes whose base angle matches the sample.
+
+---
+
+**Фото 9**
+**Question 9** (1 pts)
+What happens if you use joint weights (100, 1, 1, 1) in the distance function?
+*   ( ) The nearest-node choice is dominated by joint 1, so the tree prefers nodes whose base angle matches the sample.
+*   ( ) The plan always becomes shorter.
+*   ( ) The collision checks change.
+*   ( ) The planner can no longer find a solution.
+
+**Question 10** (1 pts)
+...
+
+---
+
+**Фото 10**
+**Question 10** (1 pts)
+A random sample practically never equals the goal exactly. Describe the way your planner can decide it has reached the goal, and one downside of that choice.
+*(Текстовое поле для ввода ответа)*
+
+---
+
+**Фото 11** *(Другой квиз / Другая вкладка)*
+**Question 1** (1 pts)
+What is the idea behind Lazy PRM?
+*   ( ) It samples fewer points than PRM.
+*   ( ) Collision checks on edges are postponed until graph search actually uses those edges.
+*   ( ) It never checks for collisions.
+*   (•) It only works when there are no obstacles.
+
+**Question 2** (1 pts)
+Which statements about wavefront propagation and Dijkstra (L05) are correct?
+*   [ ] Wavefront assumes unit-cost actions and processes all states with the same cost together, in batches.
+*   [ ] • Wavefront works with arbitrary action costs.
+*   [•] Dijkstra's algorithm is a form of dynamic programming.
+*   [ ] On a grid with a fixed number of neighbors per state, wavefront propagation runs in O(n) time, where n is the number of states.
+*   [ ] Dijkstra needs a termination action to work.
+
+---
+
+**Фото 12**
+**Question 3** (1 pts)
+An attractive potential field behaves like a proportional (P) controller: the action is proportional to the error to the goal.
+*   (•) True
+*   ( ) False
+
+**Question 4** (1 pts)
+In PS1 the rod had only 4 orientations. What is the main advantage of PS2's continuous joint angles?
+*   ( ) Collision checking for samples becomes more computationally efficient than the method used in PS1.
+*   ( ) Collision checking for samples becomes more computationally efficient than the method used in PS1. *(Примечание: на фото текст в первых двух вариантах начинается одинаково, возможно, второй вариант обрезан или содержит опечатку в самом тесте)*
