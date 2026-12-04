@@ -88,7 +88,9 @@
     background:var(--card2); border:1px solid var(--line); color:var(--txt);
     padding:11px 14px; border-radius:11px; cursor:pointer; font-size:14px; line-height:1.45;
     transition:.15s; width:100%; font-family:inherit;
+    user-select: text;
   }
+  .opt.locked{ cursor: default; }
   .opt:hover{border-color:#3b4a7a}
   .opt .mark{
     flex:0 0 20px;width:20px;height:20px;border-radius:6px;border:2px solid #3d4a72;
@@ -743,7 +745,7 @@ function card(q,id,n){
         if(q.a.includes(i)) cls += " correct";
         else if(s.sel.includes(i)) cls += " wrong";
       }
-      return `<button class="${cls}" data-id="${id}" data-i="${i}" ${s.checked?"disabled":""}><span class="mark"></span><span>${o}</span></button>`;
+      return `<div class="${cls}" role="button" tabindex="0" data-id="${id}" data-i="${i}"><span class="mark"></span><span>${o}</span></div>`;
     }).join("") + `</div>`;
   }
   let verdict = "";
@@ -825,6 +827,8 @@ list.addEventListener("click", e=>{
   }
   const opt = e.target.closest(".opt");
   if(opt){
+    const sel = window.getSelection && window.getSelection();
+    if(sel && sel.toString().length > 0) return;
     const id = opt.dataset.id, i = +opt.dataset.i;
     const qi = +id.slice(1), q = Q[qi], s = st(id);
     if(s.checked) return;
@@ -833,14 +837,23 @@ list.addEventListener("click", e=>{
     } else {
       s.sel = [i];
     }
-    save(); render();
+    save();
+    const cardEl = opt.closest(".card");
+    const num = +cardEl.querySelector(".num").textContent.replace("#","");
+    cardEl.replaceWith(card(q, id, num));
+    return;
+
     return;
   }
   const chk = e.target.closest("[data-check]");
   if(chk){
     const id = chk.dataset.check, s = st(id);
     if(!s.sel.length){ alert("Выбери хотя бы один вариант."); return; }
-    s.checked = true; save(); render();
+    s.checked = true; save(); 
+    const cardEl = chk.closest(".card");
+    const num = +cardEl.querySelector(".num").textContent.replace("#","");
+    cardEl.replaceWith(card(Q[+id.slice(1)], id, num));
+
     return;
   }
   const rev = e.target.closest("[data-reveal]");
