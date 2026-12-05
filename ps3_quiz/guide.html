@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Методичка-тренажёр — PS3 (MDP + Imitation Learning)</title>
+<!--
+  Постраничная методичка-тренажёр по PS3: L07 (MDP), семинар MDP,
+  L08 (Imitation Learning) и problem set PS3.
+  Массив TASKS — единственный источник контента. Поля задания:
+    id, topic, slide, files, type (single|multi|tf|numeric|text|code|derive|compare|debug),
+    concept {story, question, idea}, prompt, options, answer, numeric, tol,
+    code, images [{src, caption, source}], model, hint, explain, source.
+  Контент собран только по материалам папки; у каждого задания есть источник,
+  slide и files. Карта покрытия — coverage.txt.
+-->
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#0e1530; --card:#141c33; --card2:#1a2340;
+    --txt:#e8ecf7; --muted:#8b96b3; --line:#26304d;
+    --acc:#4f8cff; --acc2:#8b5cf6; --good:#22c55e; --bad:#ef4444;
+    --warn:#f59e0b; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--txt);
+    background:radial-gradient(1100px 600px at 15% -10%,#1b2a5e 0%,transparent 60%),
+               radial-gradient(900px 500px at 100% 0%,#3b1d63 0%,transparent 55%),
+               var(--bg);
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:rgba(11,16,32,.85);
+    backdrop-filter:blur(14px); border-bottom:1px solid var(--line);
+  }
+  .hwrap{max-width:900px;margin:0 auto;padding:14px 20px 10px}
+  .hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+  .title{font-size:18px;font-weight:700;letter-spacing:.2px}
+  .title span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hstats{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+  .hstats b{color:var(--txt)}
+  .hstats .okc b{color:var(--good)}
+  .hstats .errc b{color:var(--bad)}
+  .navbtn{font-size:15px;line-height:1;padding:6px 10px}
+  /* выпадающая панель под шапкой: не занимает место, пока не открыта */
+  .nav-panel{
+    position:absolute;top:100%;left:0;right:0;z-index:30;max-height:70vh;overflow-y:auto;
+    background:rgba(11,16,32,.97);border-bottom:1px solid var(--line);
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+  }
+  .nav-panel[hidden]{display:none}
+  .nav-panel-in{max-width:900px;margin:0 auto;padding:10px 20px 14px}
+  .panel-foot{display:flex;gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  /* переключатель источника: одна строка с горизонтальной прокруткой */
+  .filters{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin:10px 0 0;overflow-x:auto;white-space:nowrap;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .filters::-webkit-scrollbar{height:6px}
+  .filters::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+  .filters>*{flex:0 0 auto}
+  .filters .flabel{font-size:11px;color:var(--muted);margin-right:2px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:4px 10px;font:inherit;font-size:11.5px;cursor:pointer}
+  .chip b{color:var(--txt);font-weight:700;margin-left:2px}
+  .chip:hover{border-color:var(--acc);color:var(--txt)}
+  .chip.on{border-color:var(--acc);background:rgba(79,140,255,.16);color:#bcd0ff}
+  .chip.on b{color:#fff}
+  .bar{height:5px;background:#1d2643;border-radius:99px;overflow:hidden;margin:10px 0 0}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+  .reset{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:9px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px}
+  .reset:hover{border-color:var(--acc);color:var(--txt)}
+  /* список номеров: при большом количестве показывается окно с многоточиями */
+  .dots{display:flex;gap:5px;flex-wrap:wrap;padding:10px 0 6px;max-height:104px;overflow-y:auto}
+  .dot{flex:0 0 auto;width:25px;height:25px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .dot:hover{border-color:var(--acc);color:var(--txt)}
+  .dot.done{border-color:#2f6b45;background:rgba(34,197,94,.12);color:#7ee2a3}
+  .dot.cur{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
+  .dot.ellipsis{border-color:transparent;background:transparent;color:var(--muted);cursor:default}
+  main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:20px 20px 10px}
+  .demo-note{
+    background:rgba(245,158,11,.08);border:1px solid #5a4a22;border-left:3px solid var(--warn);
+    border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:12.5px;line-height:1.5;color:#e8d9b5;
+  }
+  .card{
+    background:linear-gradient(180deg,var(--card),#121a30);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px 26px; box-shadow:0 12px 40px rgba(0,0,0,.28);
+    animation:rise .28s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:11px}
+  /* теги источников на карточке: одна строка с горизонтальной прокруткой */
+  .tags{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin:0 0 14px;padding-bottom:3px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .tags::-webkit-scrollbar{height:5px}
+  .tags::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+  .tags>*{flex:0 0 auto}
+  .badge{background:#1e2a4d;color:#9db4ff;border:1px solid #2e3d68;padding:3px 9px;border-radius:99px;font-weight:700;letter-spacing:.3px}
+  .badge.slide{background:#17223f;color:#93a6d4;border-color:#2a3557;font-weight:600}
+  .badge.file{background:#122e2a;color:#7fd6c2;border-color:#235247;font-weight:600}
+  .num{color:var(--muted)}
+  .kind{color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .copy{margin-left:auto;border:1px solid var(--line);background:var(--card2);color:var(--muted);padding:4px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:11px;font-weight:600}
+  .copy:hover{border-color:var(--acc);color:var(--txt)}
+  .copy.ok{border-color:var(--good);color:var(--good);background:rgba(34,197,94,.12)}
+  .concept{
+    background:linear-gradient(135deg,rgba(79,140,255,.10),rgba(139,92,246,.10));
+    border:1px solid #303e69;border-left:3px solid var(--acc);
+    border-radius:12px;padding:14px 16px;margin:0 0 16px;
+  }
+  .concept .ct{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:#9db4ff;font-weight:800;margin-bottom:6px}
+  .concept p{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#cdd7ee}
+  .concept .cq{font-style:italic;color:#e8ecf7}
+  .idea-btn{border:1px dashed #4a5a8e;background:transparent;color:#a9bae0;border-radius:8px;padding:4px 11px;cursor:pointer;font:inherit;font-size:11.5px}
+  .idea-btn:hover{border-color:var(--acc);color:var(--txt)}
+  .idea{display:none;margin-top:9px;font-size:13px;color:#9fe0b5;line-height:1.55}
+  .idea.show{display:block}
+  .prompt{font-size:15.5px;line-height:1.6;font-weight:600;margin:0 0 14px}
+  pre{
+    background:#0a1022;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.55;color:#c9d6f0;
+    font-family:Consolas,"Cascadia Mono",monospace;margin:0 0 14px;
+  }
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{
+    display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%;
+    background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    padding:11px 14px;border-radius:11px;cursor:pointer;font:inherit;font-size:14px;line-height:1.45;
+    transition:.15s;
+  }
+  .opt:hover{border-color:#3b4a7a}
+  .opt .mark{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:2px solid #3d4a72;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;margin-top:1px}
+  .opt.multi .mark{border-radius:6px}
+  .opt.sel{border-color:var(--acc);background:#1b2a52}
+  .opt.sel .mark{background:var(--acc);border-color:var(--acc)}
+  .opt.sel .mark::after{content:"✓"}
+  .opt.correct{border-color:var(--good);background:rgba(34,197,94,.12)}
+  .opt.correct .mark{background:var(--good);border-color:var(--good)}
+  .opt.correct .mark::after{content:"✓"}
+  .opt.wrong{border-color:var(--bad);background:rgba(239,68,68,.12)}
+  .opt.wrong .mark{background:var(--bad);border-color:var(--bad)}
+  .opt.wrong .mark::after{content:"✕"}
+  .opt:disabled{cursor:default}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .btn{border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:9px 16px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;transition:.18s}
+  .btn:hover{border-color:var(--acc)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.55;cursor:default}
+  input[type=text],input[type=number],textarea{
+    background:#0d1428;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;font:inherit;font-size:14px;width:100%;line-height:1.5;
+  }
+  input:focus,textarea:focus{outline:none;border-color:var(--acc)}
+  textarea{min-height:140px;resize:vertical;font-family:Consolas,"Cascadia Mono",monospace;font-size:13px}
+  .verdict{font-size:13px;font-weight:700}
+  .verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)} .verdict.mid{color:var(--warn)}
+  .explain{display:none;margin-top:15px;padding:13px 15px;border-radius:11px;background:#0d1428;border-left:3px solid var(--acc);font-size:13.5px;line-height:1.62;color:#c7d2ea}
+  .explain.show{display:block}
+  .model{display:none;margin-top:13px;padding:13px 15px;border-radius:11px;background:rgba(34,197,94,.08);border-left:3px solid var(--good);font-size:13px;line-height:1.6;color:#cfe9d8;white-space:pre-wrap}
+  .model.show{display:block}
+  .model code{font-family:Consolas,monospace}
+  .figs{display:grid;gap:10px;margin:0 0 16px}
+  .figs.two{grid-template-columns:1fr 1fr}
+  figure{margin:0;background:#0a1022;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
+  figure a{display:block}
+  figure img{width:100%;height:auto;display:block;border-radius:8px;background:#fff}
+  figcaption{font-size:11.5px;color:var(--muted);padding:7px 4px 2px;line-height:1.45}
+  figcaption b{color:#b8c6e6;font-weight:600}
+  @media(max-width:640px){.figs.two{grid-template-columns:1fr}}
+  .src{margin-top:14px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:9px}
+  .notes{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .notes label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .notes textarea{min-height:64px;resize:vertical;font-family:inherit;font-size:13px;background:#0a1022}
+  nav{max-width:900px;margin:0 auto;width:100%;padding:8px 20px 26px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  nav .btn{min-width:120px}
+  .pos{color:var(--muted);font-size:12.5px}
+  .hint{color:var(--muted);font-size:11px;margin-top:8px}
+  @media(max-width:640px){
+    .card{padding:18px}
+    nav{padding-bottom:18px}
+    nav .btn{min-width:0;flex:1}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="hrow">
+      <div class="title">Методичка <span>PS3 · MDP + IL</span></div>
+      <div class="hstats">
+        <span title="Текущее задание">#<b id="pos-top">1 / 111</b></span>
+        <span title="Пройдено">✓ <b id="done-top">0 / 111</b></span>
+        <span class="okc" title="Верно">✔ <b id="ok-top">0</b></span>
+        <span class="errc" title="Ошибки">✘ <b id="err-top">0</b></span>
+        <button class="reset navbtn" id="prev-top" title="Назад (←)">←</button>
+        <button class="reset navbtn" id="next-top" title="Далее (→)">→</button>
+        <button class="reset" id="nav-toggle" aria-controls="nav-panel" aria-expanded="false">☰ Задания</button>
+      </div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <section class="nav-panel" id="nav-panel" hidden>
+    <div class="nav-panel-in">
+      <div class="filters" id="filters"></div>
+      <div class="dots" id="dots"></div>
+      <div class="panel-foot">
+        <button class="reset" id="reset">Сбросить прогресс</button>
+        <button class="reset" id="panel-close">Закрыть</button>
+      </div>
+    </div>
+  </section>
+</header>
+
+<main>
+  <div id="card"></div>
+</main>
+
+<nav>
+  <button class="btn" id="prev">← Назад</button>
+  <span class="pos" id="pos">1 / 111 · ← → для листания</span>
+  <button class="btn primary" id="next">Далее →</button>
+</nav>
+
+<script>
+/* ======================= ДАННЫЕ ======================= */
+const TASKS = [
+  {
+    "id": "L07-15",
+    "topic": "L07",
+    "slide": "L07 · сл. 2",
+    "type": "multi",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which topics are listed in the L07 summary (Sutton and Barto, Ch. 3)? Select all that apply.",
+    "options": [
+      "Uncertainty in State Propagation",
+      "The Markov property",
+      "Reward and Return",
+      "Markov Decision Process (MDP)",
+      "Stochastic Policy",
+      "Bellman equation",
+      "Policy Evaluation",
+      "Partially observable MDP",
+      "Belief Space Planning",
+      "Kalman smoothing"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "explain": "Слайд 2 перечисляет ровно эти девять пунктов в таком порядке. Kalman smoothing в списке отсутствует.",
+    "source": "lections/L07-MDP-class.pdf, слайд 2"
+  },
+  {
+    "id": "L07-16",
+    "topic": "L07",
+    "slide": "L07 · сл. 3",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "What mismatch does slide 3 use to motivate uncertainty in state propagation?",
+    "options": [
+      "The difference between the planned action and the executed action after propagating a state.",
+      "The difference between reward and cost signs.",
+      "The difference between finite and infinite horizons.",
+      "The difference between a policy and a value function."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 3: в реальной системе желаемое действие (planned action) и то, что произошло после распространения состояния (executed action), могут различаться. Пример — колёсный робот на неровной поверхности.",
+    "source": "lections/L07-MDP-class.pdf, слайд 3"
+  },
+  {
+    "id": "L07-17",
+    "topic": "L07",
+    "slide": "L07 · сл. 4",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "L07 changes from the previous planning notation to the MDP notation. Which mapping is correct?",
+    "options": [
+      "x ∈ X becomes s ∈ S; u ∈ U(x) becomes a ∈ A(s); min Σ l(x,u) becomes max Σ r(s,a).",
+      "x becomes a; u becomes s; min stays min; l stays r.",
+      "s becomes x; a becomes u; max becomes min.",
+      "x becomes π; u becomes γ; l becomes v."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 4: состояние x заменяется на s, действие u — на a; задача минимизации стоимости l превращается в задачу максимизации награды r.",
+    "source": "lections/L07-MDP-class.pdf, слайд 4"
+  },
+  {
+    "id": "L07-18",
+    "topic": "L07",
+    "slide": "L07 · сл. 5",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which formula models uncertainty in the action space?",
+    "options": [
+      "s' = f(s, a + ε), where ε is a random variable.",
+      "s' = f(s, a) + η, where η is a random variable.",
+      "s' = f(s, a), deterministically.",
+      "s' = argmax_a f(s, a)."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 5: ε внутри действия — неопределённость в пространстве действий; η, добавленная к результату, — неопределённость в пространстве состояний.",
+    "source": "lections/L07-MDP-class.pdf, слайд 5"
+  },
+  {
+    "id": "L07-19",
+    "topic": "L07",
+    "slide": "L07 · сл. 5",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write the definition of the transition probability p(s'|s,a) used in L07.",
+    "model": "p(s'|s,a) = Pr{S' = s' | S = s, A = a}.",
+    "explain": "Слайд 5: поскольку в переходе участвует случайная величина, вероятность перехода строится как условная вероятность следующего состояния при заданных текущем состоянии и действии.",
+    "source": "lections/L07-MDP-class.pdf, слайд 5"
+  },
+  {
+    "id": "L07-20",
+    "topic": "L07",
+    "slide": "L07 · сл. 6",
+    "type": "tf",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "In the deterministic case, state propagation composes as s_{t+1} = f(s_t, a_t) = f(f(s_{t-1}, a_{t-1}), a_t) = ...; in the stochastic case the slide writes the transition probability conditioned on the whole history p(s_{t+1} | s1, a1, ..., st, at).",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 6: детерминированное распространение рекурсивно подставляется друг в друга; для вероятностного случая выписывается условная вероятность с полной историей. Следующий слайд упрощает её свойством Маркова.",
+    "source": "lections/L07-MDP-class.pdf, слайд 6"
+  },
+  {
+    "id": "L07-01",
+    "topic": "L07",
+    "type": "single",
+    "concept": {
+      "story": "В реальном роботе запланированное действие и выполненное могут различаться: колесо буксует, поверхность неровная (слайд 3). План, который игнорирует эту неопределённость, перестаёт быть надёжным.",
+      "question": "Как описать план, если после действия a из состояния s мы не знаем точно, в какое состояние попадём?",
+      "idea": "Вместо одной детерминированной дуги нужна вероятность перехода p(s'|s,a); на ней строится MDP."
+    },
+    "prompt": "Which statement best matches the Markov property as presented in L07?",
+    "options": [
+      "The future depends on the entire past trajectory.",
+      "The current state at time t captures all relevant information for prediction; past states need not be stored.",
+      "Transition probabilities must be symmetric.",
+      "Every policy must be deterministic."
+    ],
+    "answer": [
+      1
+    ],
+    "explain": "Слайд 7: будущее зависит только от настоящего, прошлое можно отбросить. Текущее состояние содержит всю нужную информацию для предсказания. Симметрия переходов и детерминированность политики из свойства Маркова не следуют.",
+    "source": "lections/L07-MDP-class.pdf, слайд 7",
+    "slide": "L07 · сл. 7",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-21",
+    "topic": "L07",
+    "slide": "L07 · сл. 7",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which consequence of the Markov property is stated in L07?",
+    "options": [
+      "There is no need to store past states if the states are Markov.",
+      "The transition matrix must be diagonal.",
+      "The policy must be stochastic.",
+      "Rewards must always be discounted."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 7: текущее состояние содержит всю информацию для предсказания, поэтому прошлые состояния можно не хранить. Диагональность матрицы, стохастичность политики и дисконт из свойства Маркова не следуют.",
+    "source": "lections/L07-MDP-class.pdf, слайд 7"
+  },
+  {
+    "id": "L07-22",
+    "topic": "L07",
+    "slide": "L07 · сл. 8",
+    "type": "numeric",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide08_markov_chain.png"
+    ],
+    "prompt": "Using the transition matrix on slide 8, compute the sum of row s3: p(s1|s3) + p(s2|s3) + p(s3|s3) + p(s4|s3).",
+    "numeric": 1.0,
+    "tol": 0.001,
+    "images": [
+      {
+        "src": "assets/images/L07_slide08_markov_chain.png",
+        "caption": "Цепь Маркова: граф переходов и матрица p(s'|s); строки матрицы суммируются в 1.",
+        "source": "lections/L07-MDP-class.pdf, слайд 8"
+      }
+    ],
+    "explain": "Строка s3: 0.4 + 0 + 0 + 0.6 = 1. На слайде справа отмечено Σp=1: каждая строка матрицы переходов — распределение вероятностей.",
+    "source": "lections/L07-MDP-class.pdf, слайд 8"
+  },
+  {
+    "id": "L07-23",
+    "topic": "L07",
+    "slide": "L07 · сл. 8",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide08_markov_chain.png"
+    ],
+    "prompt": "On the transition graph and matrix of slide 8, what is p(s3|s2)?",
+    "options": [
+      "0.3",
+      "0.7",
+      "0.4",
+      "1"
+    ],
+    "answer": [
+      1
+    ],
+    "images": [
+      {
+        "src": "assets/images/L07_slide08_markov_chain.png",
+        "caption": "Граф и матрица переходов цепи Маркова из L07.",
+        "source": "lections/L07-MDP-class.pdf, слайд 8"
+      }
+    ],
+    "explain": "В матрице строка s2 содержит 0.3 (в s1) и 0.7 (в s3). На графе из s2 в s3 идёт дуга с весом 0.7.",
+    "source": "lections/L07-MDP-class.pdf, слайд 8"
+  },
+  {
+    "id": "L07-24",
+    "topic": "L07",
+    "slide": "L07 · сл. 9",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which statement matches the reward hypothesis in L07?",
+    "options": [
+      "Goals and purposes can be thought of as maximizing the expected value of the cumulative sum of a scalar reward.",
+      "The agent must maximize only the immediate reward.",
+      "The reward must be negative for every action.",
+      "The reward is a probability distribution over states."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 9 цитирует reward hypothesis: цель — максимизация ожидаемого значения накопленной суммы скалярного сигнала награды, а не только немедленной награды.",
+    "source": "lections/L07-MDP-class.pdf, слайд 9"
+  },
+  {
+    "id": "L07-25",
+    "topic": "L07",
+    "slide": "L07 · сл. 9",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Slide 9 gives the example: a robot reaching its goal may receive +1, or -1 for a collision. What does this illustrate?",
+    "options": [
+      "Reward is a scalar signal aligned with the goal; costs can be encoded as negative rewards.",
+      "Rewards must always be positive.",
+      "Collisions are outside the MDP formulation.",
+      "The discount factor must be +1."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 9: R_t — простое число. Пример показывает, что цель даёт +1, а столкновение — отрицательную награду, то есть штраф. Это не требует отдельного понятия стоимости.",
+    "source": "lections/L07-MDP-class.pdf, слайд 9"
+  },
+  {
+    "id": "L07-64",
+    "topic": "L07",
+    "slide": "L07 · сл. 9",
+    "type": "tf",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "At each time step, the reward R_t is a simple real number.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 9: «At each time step, the reward is a simple number R_t ∈ ℝ». Награда — скаляр, а не вектор или распределение.",
+    "source": "lections/L07-MDP-class.pdf, слайд 9"
+  },
+  {
+    "id": "L07-02",
+    "topic": "L07",
+    "type": "tf",
+    "prompt": "In an episodic task, the return G_t is the cumulative sum of rewards until the terminal state.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 10: G_t = R_{t+1} + R_{t+2} + ... + R_T для эпизодической задачи. Для непрерывных задач сумма расходится, поэтому вводят дисконт γ ∈ [0,1].",
+    "source": "lections/L07-MDP-class.pdf, слайд 10",
+    "slide": "L07 · сл. 10",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-03",
+    "topic": "L07",
+    "type": "numeric",
+    "prompt": "Rewards after time t=0 are R1=2 (at t=1), R2=0 (at t=2), R3=10 (at t=3). With γ=0.5, compute G0 = R1 + γR2 + γ²R3.",
+    "numeric": 4.5,
+    "tol": 0.001,
+    "explain": "G0 = 2 + 0.5·0 + 0.25·10 = 2 + 0 + 2.5 = 4.5. Дисконт уменьшает вклад далёких наград.",
+    "source": "lections/L07-MDP-class.pdf, слайд 10",
+    "slide": "L07 · сл. 10",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-26",
+    "topic": "L07",
+    "slide": "L07 · сл. 10",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write the discounted return G_t from L07 for a continuing task.",
+    "model": "G_t = R_{t+1} + γ R_{t+2} + γ² R_{t+3} + ... = Σ_{k=0}^{∞} γ^k R_{t+k+1}, with γ ∈ [0,1].",
+    "explain": "Слайд 10: для эпизодической задачи G_t — сумма до терминального T; для непрерывной задачи вводится дисконт γ∈[0,1], и сумма становится бесконечной с убывающими весами.",
+    "source": "lections/L07-MDP-class.pdf, слайд 10"
+  },
+  {
+    "id": "L07-27",
+    "topic": "L07",
+    "slide": "L07 · сл. 11",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide11_agent_env.png"
+    ],
+    "prompt": "In the agent-environment loop on slide 11, which signals go from the environment to the agent?",
+    "options": [
+      "The state S_t and the reward R_{t+1}.",
+      "The action A_t.",
+      "The policy π.",
+      "Only the discount factor γ."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L07_slide11_agent_env.png",
+        "caption": "Цикл agent–environment: агент отдаёт действие, среда возвращает состояние и награду.",
+        "source": "lections/L07-MDP-class.pdf, слайд 11"
+      }
+    ],
+    "explain": "Слайд 11: среда возвращает агенту state S_t и reward R_t (на схеме также R_{t+1}, S_{t+1}); агент отдаёт action A_t. Среда — источник неопределённости, которую агент не контролирует.",
+    "source": "lections/L07-MDP-class.pdf, слайд 11"
+  },
+  {
+    "id": "L07-65",
+    "topic": "L07",
+    "slide": "L07 · сл. 11",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide11_agent_env.png"
+    ],
+    "prompt": "In the agent-environment loop on slide 11, what is identified as the source of uncertainty that the agent does not control?",
+    "options": [
+      "The environment.",
+      "The agent's policy.",
+      "The discount factor.",
+      "The reward definition."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L07_slide11_agent_env.png",
+        "caption": "Цикл agent–environment; среда — источник неопределённости, которую агент не контролирует.",
+        "source": "lections/L07-MDP-class.pdf, слайд 11"
+      }
+    ],
+    "explain": "Слайд 11: подпись у среды — «Source of uncertainty we have no control». Агент выбирает действие, но переход выполняет среда.",
+    "source": "lections/L07-MDP-class.pdf, слайд 11"
+  },
+  {
+    "id": "L07-04",
+    "topic": "L07",
+    "type": "single",
+    "prompt": "According to L07, which tuple gives the components of a finite MDP?",
+    "options": [
+      "(S, A, P, R, γ): states, actions, transition probabilities, reward function, discount factor",
+      "(S, A, C, T, O): states, actions, cost, horizon, observations",
+      "(S, π, v, q, γ): states, policy, value function, action-value function, discount",
+      "(S, A, z, d_π*, l): states, actions, observations, expert distribution, surrogate loss"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 12: MDP — кортеж из множества состояний, множества действий, матрицы вероятностей переходов, функции награды и коэффициента дисконтирования. Остальные наборы смешивают элементы разных постановок.",
+    "source": "lections/L07-MDP-class.pdf, слайд 12",
+    "slide": "L07 · сл. 12",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-28",
+    "topic": "L07",
+    "slide": "L07 · сл. 12",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write the definitions of the transition matrix P^a_{ss'} and the reward function R^a_s from L07.",
+    "model": "P^a_{ss'} = Pr{S_{t+1} = s' | S_t = s, A_t = a}; R^a_s = E[R_{t+1} | S_t = s, A_t = a].",
+    "explain": "Слайд 12: MDP задаётся кортежем ⟨S,A,P,R,γ⟩; матрица переходов и функция награды определяются как условные вероятность и математическое ожидание при заданных s и a.",
+    "source": "lections/L07-MDP-class.pdf, слайд 12"
+  },
+  {
+    "id": "L07-29",
+    "topic": "L07",
+    "slide": "L07 · сл. 12",
+    "type": "tf",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "In L07 the discount factor is γ ∈ [0,1].",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 12 перечисляет discount factor γ ∈ [0,1] как компонент MDP.",
+    "source": "lections/L07-MDP-class.pdf, слайд 12"
+  },
+  {
+    "id": "L07-30",
+    "topic": "L07",
+    "slide": "L07 · сл. 13",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Using the joint probability p(s',r|s,a) = Pr{S_{t+1}=s', R_{t+1}=r | S_t=s, A_t=a}, write r(s,a) and p(s'|s,a) as sums over it.",
+    "model": "r(s,a) = E[R_{t+1} | S_t=s, A_t=a] = Σ_{r∈R} Σ_{s'∈S} r · p(s',r|s,a). p(s'|s,a) = Σ_{r∈R} p(s',r|s,a).",
+    "explain": "Слайд 13: все элементы MDP выражаются через совместную вероятность. Награда — маргинализация по s' и r с весом r; вероятность перехода — маргинализация по r.",
+    "source": "lections/L07-MDP-class.pdf, слайд 13"
+  },
+  {
+    "id": "L07-31",
+    "topic": "L07",
+    "slide": "L07 · сл. 13",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which expression recovers p(s'|s,a) from the joint p(s',r|s,a) by marginalization?",
+    "options": [
+      "Σ_r p(s',r|s,a)",
+      "Σ_s' p(s',r|s,a)",
+      "max_r p(s',r|s,a)",
+      "p(s',r|s,a) / p(r)"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 13: чтобы убрать награду r, её суммируют: p(s'|s,a)=Σ_{r∈R} p(s',r|s,a). Сумма по s' дала бы распределение награды, а не перехода.",
+    "source": "lections/L07-MDP-class.pdf, слайд 13"
+  },
+  {
+    "id": "L07-63",
+    "topic": "L07",
+    "slide": "семинар · cell 0",
+    "type": "single",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "The seminar intro says it practices MDP concepts discussed in lecture 6. What is the audit note for this folder?",
+    "options": [
+      "The seminar refers to lecture 6 (L06), but L06 is not present in the folder; mark [ПРОВЕРИТЬ] / missing source.",
+      "Lecture 6 is present as L07.",
+      "The seminar does not mention any lecture.",
+      "The statement is fully covered by L08."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "В ячейке 0 ноутбука сказано: «we disccessed in lecture 6 about Markov Decision Process». Файла L06 в папке нет, поэтому методичка фиксирует отсутствие источника, а не додумывает содержание L06.",
+    "source": "lections/mdp_seminar_3.ipynb, cell 0; инвентаризация папки lections/"
+  },
+  {
+    "id": "L07-10",
+    "topic": "L07",
+    "type": "numeric",
+    "concept": {
+      "story": "В семинаре MDP задан переходный граф из двух состояний (stopped, moving) и двух действий (wait, gas) с таблицей p(s'|s,a) и r(s',s,a). Исход действия случаен, поэтому сравнивать действия напрямую нельзя.",
+      "question": "Как свести случайные исходы одного действия к одному числу, с которым можно сравнивать действия?",
+      "idea": "Взять математическое ожидание: r(s,a) = Σ_{s'} p(s'|s,a)·r(s',s,a)."
+    },
+    "prompt": "Using the seminar table, compute the expected reward r(s,a) for s=moving, a=gas.",
+    "numeric": -2.999,
+    "tol": 0.001,
+    "images": [
+      {
+        "src": "assets/images/L07_slide14_transition_graph.png",
+        "caption": "Переходный граф семинара: состояния s_s, s_m и действия a_n, a_g",
+        "source": "lections/L07-MDP-class.pdf, слайд 14"
+      }
+    ],
+    "explain": "Из таблицы: p(moving|moving,gas)=0.999 с наградой −1 и p(stopped|moving,gas)=0.001 с наградой −1000. Тогда 0.999·(−1) + 0.001·(−1000) = −0.999 − 1 = −2.999.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1 (таблица переходов)",
+    "slide": "семинар · task 1 / L07 сл. 14",
+    "files": [
+      "lections/mdp_seminar_3.ipynb",
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide14_transition_graph.png"
+    ]
+  },
+  {
+    "id": "L07-32",
+    "topic": "L07",
+    "slide": "L07 · сл. 14",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide14_transition_graph.png"
+    ],
+    "prompt": "From the transition graph on slide 14, what are the state and action spaces?",
+    "options": [
+      "S = {s_moving, s_stopped}, A = {a_nothing, a_gas}",
+      "S = {s1, s2, s3, s4}, A = {left, right}",
+      "S = {a_n, a_g}, A = {s_m, s_s}",
+      "S = {moving, gas}, A = {stopped, wait}"
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L07_slide14_transition_graph.png",
+        "caption": "Переходный граф MDP: состояния s_s, s_m и действия a_n, a_g.",
+        "source": "lections/L07-MDP-class.pdf, слайд 14"
+      }
+    ],
+    "explain": "Слайд 14 явно выписывает S={s_moving,s_stopped}={s_m,s_s} и A={a_nothing,a_gas}={a_n,a_g}. На графе состояния изображены кругами, действия — точками на дугах.",
+    "source": "lections/L07-MDP-class.pdf, слайд 14"
+  },
+  {
+    "id": "L07-52",
+    "topic": "L07",
+    "slide": "семинар · task 1",
+    "type": "numeric",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Using the seminar table, compute the expected reward r(s,a) for s=stopped, a=gas.",
+    "numeric": 7.0,
+    "tol": 0.001,
+    "explain": "0.3·0 + 0.7·10 = 7. В stopped при gas с вероятностью 0.3 остаёмся с наградой 0 и с вероятностью 0.7 переходим в moving с наградой 10.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1"
+  },
+  {
+    "id": "L07-53",
+    "topic": "L07",
+    "slide": "семинар · task 1",
+    "type": "numeric",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Using the seminar table, compute the expected reward r(s,a) for s=stopped, a=wait.",
+    "numeric": 0.0,
+    "tol": 0.001,
+    "explain": "Единственный исход wait из stopped: p=1 перейти в stopped с наградой 0, поэтому ожидание равно 0.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1"
+  },
+  {
+    "id": "L07-54",
+    "topic": "L07",
+    "slide": "семинар · task 1",
+    "type": "single",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "In the seminar table, what does the column r(s',s,a) contain?",
+    "options": [
+      "The reward received when action a in state s leads to state s'.",
+      "The probability of reaching s'.",
+      "The value of s' under the optimal policy.",
+      "The discount factor."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Таблица семинара перечисляет исходы: s' — следующее состояние, p(s'|s,a) — вероятность этого исхода, r(s',s,a) — награда за него. Ожидаемая награда считается как Σ p·r.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1 (таблица)"
+  },
+  {
+    "id": "L07-55",
+    "topic": "L07",
+    "slide": "семинар · task 1",
+    "type": "numeric",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Using the seminar table, compute the expected reward r(s,a) for s=moving, a=wait.",
+    "numeric": -1.0,
+    "tol": 0.001,
+    "explain": "0.9·0 + 0.1·(−10) = −1. С вероятностью 0.1 действие wait останавливает систему, и награда равна −10.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1"
+  },
+  {
+    "id": "L07-14",
+    "topic": "L07",
+    "type": "code",
+    "prompt": "Complete expected_reward(state, action, transition_probabilities) for the seminar table so that it returns the expected reward Σ p·r.",
+    "code": "def expected_reward(state, action, transition_probabilities):\n    # your code here\n\nprint(expected_reward(\"moving\", \"wait\", transition_probabilities))",
+    "model": "def expected_reward(state, action, transition_probabilities):\n    return sum(p * r for _, p, r in transition_probabilities[state][action])",
+    "explain": "В словаре семинара каждый исход записан тройкой (s', p, r). Ожидание — сумма p·r по всем исходам действия. Для moving/wait: 0.9·0 + 0.1·(−10) = −1.",
+    "source": "lections/mdp_seminar_3.ipynb, task 1 (код)",
+    "slide": "семинар · task 1 (код)",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ]
+  },
+  {
+    "id": "L07-11",
+    "topic": "L07",
+    "type": "numeric",
+    "prompt": "Start with v(stopped)=v(moving)=0 and γ=1. Perform one value-iteration update v(s)=max_a Σ p(s'|s,a)[r+v(s')]. What is v(stopped) after this first sweep?",
+    "numeric": 7.0,
+    "tol": 0.001,
+    "explain": "Для stopped действие wait даёт 1·(0+0)=0, действие gas даёт 0.3·(0+0) + 0.7·(10+0) = 7. Максимум равен 7.",
+    "source": "lections/mdp_seminar_3.ipynb, task 2",
+    "slide": "семинар · task 2",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ]
+  },
+  {
+    "id": "L07-58",
+    "topic": "L07",
+    "slide": "семинар · task 2",
+    "type": "derive",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Write the value-iteration update used in the seminar for γ = 1.",
+    "model": "v(s) ← max_{a∈A(s)} Σ_{s'} p(s'|s,a) [ r(s',s,a) + γ v(s') ], with γ = 1 in the seminar loop.",
+    "explain": "Семинар, task 2: используется уравнение оптимальности Bellman; ожидание берётся по исходам действия из таблицы, затем выбирается максимум по действиям. При γ=1 дисконт не уменьшает будущую награду.",
+    "source": "lections/mdp_seminar_3.ipynb, task 2"
+  },
+  {
+    "id": "L07-59",
+    "topic": "L07",
+    "slide": "семинар · task 2",
+    "type": "code",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Complete update_value_function so that it performs one value-iteration sweep on the seminar table.",
+    "code": "def update_value_function(value_function, transition_probabilities, gamma):\n    new_value_function = {}\n    for state in value_function:\n        # your code here\n    return new_value_function",
+    "model": "def update_value_function(value_function, transition_probabilities, gamma):\n    new_value_function = {}\n    for state in value_function:\n        new_value_function[state] = max(\n            sum(p * (r + gamma * value_function[s2])\n                for s2, p, r in transition_probabilities[state][action])\n            for action in transition_probabilities[state]\n        )\n    return new_value_function",
+    "explain": "Для каждого состояния нужно посчитать Q-значение каждого действия как сумму p·(r+γv(s')) по исходам, затем взять max. Словарь переходов уже содержит список (s', p, r).",
+    "source": "lections/mdp_seminar_3.ipynb, task 2 (код)"
+  },
+  {
+    "id": "L07-12",
+    "topic": "L07",
+    "type": "numeric",
+    "prompt": "Run value iteration with γ=1 until the change is below 0.001 (the seminar's stopping rule). What is the converged v(stopped)? Give at least 2 decimals.",
+    "numeric": 8.75,
+    "tol": 0.01,
+    "explain": "Итерации сходятся: после 7-го обновления v(stopped)=8.749888, точная неподвижная точка 8.75; v(moving)=−1.25. Проверено расчётом по таблице семинара.",
+    "source": "lections/mdp_seminar_3.ipynb, task 3 (проверено вычислением)",
+    "slide": "семинар · task 3",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ]
+  },
+  {
+    "id": "L07-60",
+    "topic": "L07",
+    "slide": "семинар · task 3",
+    "type": "code",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Complete is_converged for the seminar value-iteration loop with threshold 0.001.",
+    "code": "def is_converged(old_value_function, new_value_function, threshold=0.001):\n    # your code here",
+    "model": "def is_converged(old_value_function, new_value_function, threshold=0.001):\n    return all(abs(new_value_function[s] - old_value_function[s]) < threshold\n               for s in old_value_function)",
+    "explain": "Критерий останова семинара — максимальное изменение значения по состояниям меньше threshold. Эквивалентно all(abs(new[s]-old[s]) < threshold for s in old).",
+    "source": "lections/mdp_seminar_3.ipynb, task 3 (код)"
+  },
+  {
+    "id": "L07-13",
+    "topic": "L07",
+    "type": "single",
+    "prompt": "Using the converged values v(stopped)=8.75, v(moving)=−1.25 and γ=1, which action is best in state moving?",
+    "options": [
+      "wait",
+      "gas"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "wait: 0.9·(−1.25) + 0.1·(−10+8.75) = −1.25. gas: 0.999·(−1−1.25) + 0.001·(−1000+8.75) ≈ −3.239. В moving лучше wait. Для stopped при точной неподвижной точке wait и gas дают одинаково 8.75, поэтому таблица не выделяет единственное лучшее действие.",
+    "source": "lections/mdp_seminar_3.ipynb, task 4 (проверено вычислением)",
+    "slide": "семинар · task 4",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ]
+  },
+  {
+    "id": "L07-61",
+    "topic": "L07",
+    "slide": "семинар · task 4",
+    "type": "single",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "At the exact fixed point v(stopped)=8.75, v(moving)=-1.25 and γ=1, which actions are optimal in state stopped?",
+    "options": [
+      "wait only",
+      "gas only",
+      "Both wait and gas give the same value (tie).",
+      "Neither action is optimal."
+    ],
+    "answer": [
+      2
+    ],
+    "explain": "wait: 1·(0+8.75)=8.75. gas: 0.3·(0+8.75)+0.7·(10−1.25)=2.625+6.125=8.75. В точной неподвижной точке действия равны. При остановке по порогу 0.001 gas может быть чуть выше из-за приближения — это отмечено в разборе task 4.",
+    "source": "lections/mdp_seminar_3.ipynb, task 4 (проверено вычислением)"
+  },
+  {
+    "id": "L07-62",
+    "topic": "L07",
+    "slide": "семинар · task 4",
+    "type": "code",
+    "files": [
+      "lections/mdp_seminar_3.ipynb"
+    ],
+    "prompt": "Complete best_action_for_state for the seminar table.",
+    "code": "def best_action_for_state(state, transition_probabilities, value_function, gamma):\n    best_action, best_value = None, float('-inf')\n    for action in actions:\n        # your code here\n    return best_action",
+    "model": "def best_action_for_state(state, transition_probabilities, value_function, gamma):\n    best_action, best_value = None, float('-inf')\n    for action in actions:\n        q = sum(p * (r + gamma * value_function[s2])\n                for s2, p, r in transition_probabilities[state][action])\n        if q > best_value:\n            best_action, best_value = action, q\n    return best_action",
+    "explain": "Для каждого действия считается Q-значение по таблице; выбирается действие с максимальным Q. При равенстве остаётся первое достигнутое из-за строгого >.",
+    "source": "lections/mdp_seminar_3.ipynb, task 4 (код)"
+  },
+  {
+    "id": "L07-34",
+    "topic": "L07",
+    "slide": "L07 · сл. 15",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which pair correctly contrasts the deterministic and stochastic policy notation in L07?",
+    "options": [
+      "Deterministic: π(s) = a; stochastic: π(a|s) = Pr{A_t = a | S_t = s}.",
+      "Deterministic: π(a|s); stochastic: π(s) = a.",
+      "Both are written π(s) = a.",
+      "Stochastic: π(s) = argmax_a q(s,a)."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 15: раньше политика была детерминированной π(s)=a; теперь для дискретных пространств вводится вероятность π(a|s)=Pr{A_t=a|S_t=s}.",
+    "source": "lections/L07-MDP-class.pdf, слайд 15"
+  },
+  {
+    "id": "L07-35",
+    "topic": "L07",
+    "slide": "L07 · сл. 15",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "L07 assumes stochastic policies to be Markovian. Write this assumption.",
+    "model": "π(a_t | s1, ..., s_t) = π(a_t | s_t).",
+    "explain": "Слайд 15: политика может зависеть только от текущего состояния, а не от всей истории. Это марковское свойство для стохастической политики.",
+    "source": "lections/L07-MDP-class.pdf, слайд 15"
+  },
+  {
+    "id": "L07-36",
+    "topic": "L07",
+    "slide": "L07 · сл. 16",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write the definitions of v_π(s) and q_π(s,a) from L07.",
+    "model": "v_π(s) = E_π[G_t | S_t=s] = E_π[ Σ_{k=0}^{∞} γ^k R_{t+k+1} | S_t=s ]. q_π(s,a) = E_π[G_t | S_t=s, A_t=a] = E_π[ Σ_{k=0}^{∞} γ^k R_{t+k+1} | S_t=s, A_t=a ].",
+    "explain": "Слайд 16: state-value function — ожидаемый возврат из состояния; action-value function дополнительно фиксирует действие a. Новизна относительно L05 — стохастическая политика, поэтому используется оператор ожидания.",
+    "source": "lections/L07-MDP-class.pdf, слайд 16"
+  },
+  {
+    "id": "L07-37",
+    "topic": "L07",
+    "slide": "L07 · сл. 16",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "What does q_π(s,a) add compared with v_π(s)?",
+    "options": [
+      "It conditions on taking action a in state s.",
+      "It adds the discount factor.",
+      "It removes the policy.",
+      "It conditions on all past states."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 16: q_π(s,a) — ожидаемый возврат при условии, что в состоянии s выполнено действие a, после чего следуем политике π. v_π(s) такого условия не содержит.",
+    "source": "lections/L07-MDP-class.pdf, слайд 16"
+  },
+  {
+    "id": "L07-05",
+    "topic": "L07",
+    "type": "derive",
+    "prompt": "Starting from v_π(s) = E_π[G_t | S_t = s], derive the Bellman equation for v_π(s). Write the final expression using π(a|s), p(s',r|s,a), r and γ.",
+    "model": "v_π(s) = Σ_a π(a|s) Σ_{s',r} p(s',r|s,a) [ r + γ v_π(s') ]",
+    "hint": "Separate the first reward from the rest of the return, then take the expectation over the action and over the next state/reward.",
+    "explain": "Слайд 17: выписываем G_t = R_{t+1} + γ·(хвост). Хвост после перехода в s' — это снова v_π(s'). Ожидание раскладывается на политику π(a|s) и переход p(s',r|s,a).",
+    "source": "lections/L07-MDP-class.pdf, слайд 17",
+    "slide": "L07 · сл. 17",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-07",
+    "topic": "L07",
+    "type": "compare",
+    "prompt": "Compare policy evaluation and computation of the optimal value function in L07: what is fixed in each case, which equation is solved, and how is a policy obtained afterwards?",
+    "model": "Policy evaluation fixes a policy π and solves the Bellman equation for v_π. Optimal value computation takes the max over actions, giving v* (and q*). Once v* or q* is known, a greedy policy selects argmax_a q*(s,a); it is optimal after value iteration has converged.",
+    "explain": "Слайды 17–20. Policy iteration оценивает заданную политику; optimality equation ищет лучшую по всем политикам. Гриди-политика из v* работает после сходимости value iteration (слайд 20).",
+    "source": "lections/L07-MDP-class.pdf, слайды 17–20",
+    "slide": "L07 · сл. 17–20",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-39",
+    "topic": "L07",
+    "slide": "L07 · сл. 17",
+    "type": "multi",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which ways of solving the Bellman equation are mentioned on slide 17? Select all that apply.",
+    "options": [
+      "Dynamic programming, which requires a complete backup of all states.",
+      "Solving the linear system directly.",
+      "Only Monte Carlo sampling from the terminal state.",
+      "Sorting states by their index."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explain": "Слайд 17: упомянуты dynamic programming с полным backup всех состояний и прямое решение линейной системы. Monte Carlo и сортировка состояний там не названы.",
+    "source": "lections/L07-MDP-class.pdf, слайд 17"
+  },
+  {
+    "id": "L07-40",
+    "topic": "L07",
+    "slide": "L07 · сл. 18",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write v*(s), q*(s,a), and q* in terms of v* as defined in L07.",
+    "model": "v*(s) = max_π v_π(s), ∀s∈S. q*(s,a) = max_π q_π(s,a), ∀s∈S, ∀a∈A(s). q*(s,a) = E[ R_{t+1} + γ v*(S_{t+1}) | S_t=s, A_t=a ].",
+    "explain": "Слайд 18: оптимальные функции определяются максимумом по всем политикам. Последняя формула связывает q* и v* через один шаг и ожидаемый возврат.",
+    "source": "lections/L07-MDP-class.pdf, слайд 18"
+  },
+  {
+    "id": "L07-41",
+    "topic": "L07",
+    "slide": "L07 · сл. 18",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which interpretation of q*(s,a) matches slide 18?",
+    "options": [
+      "The expected return for taking action a in state s and thereafter following an optimal policy.",
+      "The immediate reward of action a only.",
+      "The value of state s under an arbitrary policy.",
+      "The probability of choosing action a."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 18: q* даёт ожидаемый возврат после выполнения a в s при последующей оптимальной политике. Это не немедленная награда и не вероятность действия.",
+    "source": "lections/L07-MDP-class.pdf, слайд 18"
+  },
+  {
+    "id": "L07-06",
+    "topic": "L07",
+    "type": "single",
+    "prompt": "Which equation is the Bellman optimality equation for v*(s) in L07?",
+    "options": [
+      "v*(s) = max_{a∈A(s)} Σ_{s',r} p(s',r|s,a) [ r + γ v*(s') ]",
+      "v*(s) = Σ_a π(a|s) Σ_{s',r} p(s',r|s,a) [ r + γ v*(s') ]",
+      "v*(s) = min_{a∈A(s)} Σ_{s',r} p(s',r|s,a) [ r + γ v*(s') ]",
+      "v*(s) = Σ_{s'} p(s'|s) v*(s')"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 19: для оптимальной функции ожидание по политике заменяется на max по действиям. Вариант с Σ_a π(a|s) — это уравнение Беллмана для оценки фиксированной политики, а не для v*.",
+    "source": "lections/L07-MDP-class.pdf, слайд 19",
+    "slide": "L07 · сл. 19",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-42",
+    "topic": "L07",
+    "slide": "L07 · сл. 19",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which equality appears at the start of the Bellman optimality derivation on slide 19?",
+    "options": [
+      "v*(s) = max_{a∈A(s)} q_{π*}(s,a).",
+      "v*(s) = min_{a∈A(s)} q_{π*}(s,a).",
+      "v*(s) = Σ_a π(a|s) q_{π*}(s,a).",
+      "v*(s) = q_{π*}(s,a) for every a."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 19 начинает вывод с v*(s)=max_{a∈A(s)} q_{π*}(s,a), затем разворачивает ожидание и получает max_a Σ_{s',r} p(s',r|s,a)[r+γv*(s')].",
+    "source": "lections/L07-MDP-class.pdf, слайд 19"
+  },
+  {
+    "id": "L07-43",
+    "topic": "L07",
+    "slide": "L07 · сл. 20",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "How is the optimal deterministic action obtained from q* on slide 20?",
+    "options": [
+      "a*(s) = argmax_a q*(s,a).",
+      "a*(s) = argmin_a q*(s,a).",
+      "a*(s) is sampled uniformly.",
+      "a*(s) = π(a|s)."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 20: после решения уравнения Беллмана оптимальная политика строится жадно: a*(s)=argmax_a q*(s,a). Это детерминированная политика.",
+    "source": "lections/L07-MDP-class.pdf, слайд 20"
+  },
+  {
+    "id": "L07-44",
+    "topic": "L07",
+    "slide": "L07 · сл. 20",
+    "type": "tf",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "L07 states that the greedy policy from q* is good both after value iteration has converged and during training.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      1
+    ],
+    "explain": "Слайд 20: политика хороша после сходимости value iteration, но проблематична для обучения. Также нужно, чтобы вероятность перехода не была нулевой.",
+    "source": "lections/L07-MDP-class.pdf, слайд 20"
+  },
+  {
+    "id": "L07-08",
+    "topic": "L07",
+    "type": "single",
+    "prompt": "In the ε-greedy policy from L07 with |A| actions, what probability is assigned to the greedy action?",
+    "options": [
+      "1 − ε",
+      "ε",
+      "ε/|A|",
+      "1/|A|"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 21: жадное действие получает 1−ε, оставшаяся вероятность ε делится между остальными |A|−1 действиями как ε/(|A|−1).",
+    "source": "lections/L07-MDP-class.pdf, слайд 21",
+    "slide": "L07 · сл. 21",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-45",
+    "topic": "L07",
+    "slide": "L07 · сл. 21",
+    "type": "derive",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Write the ε-greedy policy probabilities from L07.",
+    "model": "π(a_t | s_t) = 1 − ε, if a_t = argmax_a q*(s_t, a); π(a_t | s_t) = ε / (|A| − 1), otherwise.",
+    "explain": "Слайд 21: жадное действие выбирается с вероятностью 1−ε, остальная вероятность ε делится между |A|−1 действиями.",
+    "source": "lections/L07-MDP-class.pdf, слайд 21"
+  },
+  {
+    "id": "L07-46",
+    "topic": "L07",
+    "slide": "L07 · сл. 21",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which expression describes Boltzmann exploration on slide 21?",
+    "options": [
+      "π(a_t|s_t) ∝ exp(q*(s_t,a_t)).",
+      "π(a_t|s_t) ∝ 1/q*(s_t,a_t).",
+      "π(a_t|s_t) = argmax_a q*(s_t,a).",
+      "π(a_t|s_t) = ε/|A|."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 21: Boltzmann exploration задаёт вероятность пропорционально exp(q*). Чем выше q*, тем больше вероятность, но все действия остаются возможными.",
+    "source": "lections/L07-MDP-class.pdf, слайд 21"
+  },
+  {
+    "id": "L07-47",
+    "topic": "L07",
+    "slide": "L07 · сл. 22",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf",
+      "assets/images/L07_slide22_navigation.png"
+    ],
+    "prompt": "Why can the shortest path be suboptimal in the robot-navigation example on slide 22?",
+    "options": [
+      "The reward penalizes collisions, so a longer detour may have higher expected return.",
+      "The discount factor is negative.",
+      "The state space is continuous.",
+      "The goal position is unknown."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L07_slide22_navigation.png",
+        "caption": "Навигация: детерминированный короткий путь и стохастический план, обходящий препятствия из-за штрафа за столкновения.",
+        "source": "lections/L07-MDP-class.pdf, слайд 22 (Thrun et al., Probabilistic Robotics, 2006)"
+      }
+    ],
+    "explain": "Слайд 22: при штрафе за столкновения короткий путь проходит слишком близко к стенам; MDP-план выбирает более длинный коридор, чтобы снизить вероятность столкновения и увеличить ожидаемый возврат.",
+    "source": "lections/L07-MDP-class.pdf, слайд 22"
+  },
+  {
+    "id": "L07-48",
+    "topic": "L07",
+    "slide": "L07 · сл. 23",
+    "type": "multi",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "Which assumptions for a direct MDP solution are listed on slide 23? Select all that apply.",
+    "options": [
+      "We accurately know the dynamics of the environment.",
+      "We have enough computational resources to complete the computation (tabular cases so far).",
+      "The Markov property holds.",
+      "The policy must be linear in the state.",
+      "Rewards are bounded by 1."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explain": "Слайд 23 перечисляет три условия: известная динамика, достаточно вычислений для табличного случая, свойство Маркова. Линейность политики и граница награды там не требуются; на практике MDP аппроксимируют.",
+    "source": "lections/L07-MDP-class.pdf, слайд 23"
+  },
+  {
+    "id": "L07-09",
+    "topic": "L07",
+    "type": "single",
+    "prompt": "What is the essential change in a POMDP relative to an MDP?",
+    "options": [
+      "The state is not directly observable; the agent receives observations z, and planning may actively gather information.",
+      "The action space becomes continuous.",
+      "The reward becomes stochastic and the transition matrix disappears.",
+      "The Markov property is guaranteed for observations, so no belief is needed."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 24: состояние скрыто, доступны только наблюдения z от сенсоров. Планирование должно учитывать неопределённость и может активно собирать информацию; представление и распространение belief — исследовательский вопрос (слайд 25).",
+    "source": "lections/L07-MDP-class.pdf, слайды 24–25",
+    "slide": "L07 · сл. 24–25",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ]
+  },
+  {
+    "id": "L07-49",
+    "topic": "L07",
+    "slide": "L07 · сл. 24",
+    "type": "single",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "What observation model is introduced for the POMDP on slide 24?",
+    "options": [
+      "p(z|s)",
+      "Only p(s'|s,a)",
+      "p(r|s)",
+      "p(a|s)"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 24: состояние s не наблюдается напрямую; агент получает наблюдения z от сенсоров, и вводится p(z|s).",
+    "source": "lections/L07-MDP-class.pdf, слайд 24"
+  },
+  {
+    "id": "L07-50",
+    "topic": "L07",
+    "slide": "L07 · сл. 24",
+    "type": "tf",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "L07 says that only small grid worlds allow solving a POMDP exhaustively.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 24: если табличный MDP уже имеет проблему вычислимости, то в POMDP ситуация хуже; только маленькие grid worlds решаются исчерпывающе.",
+    "source": "lections/L07-MDP-class.pdf, слайд 24"
+  },
+  {
+    "id": "L07-51",
+    "topic": "L07",
+    "slide": "L07 · сл. 25",
+    "type": "text",
+    "files": [
+      "lections/L07-MDP-class.pdf"
+    ],
+    "prompt": "What does belief-space planning add, and what remains open according to L07?",
+    "model": "It adds variables that capture uncertainty (from observations) to the robot configuration and plans in belief space. How to represent the belief and how to propagate states depend on the approach; L07 calls this a research question.",
+    "explain": "Слайд 25: belief space — аналог C-space с дополнительными измерениями неопределённости. Представление belief и способ распространения состояний не зафиксированы и являются исследовательским вопросом.",
+    "source": "lections/L07-MDP-class.pdf, слайд 25"
+  },
+  {
+    "id": "L08-09",
+    "topic": "L08",
+    "slide": "L08 · сл. 2",
+    "type": "multi",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Which topics are listed in the L08 summary? Select all that apply.",
+    "options": [
+      "Imitation Learning",
+      "Behavior Cloning",
+      "Limitations of BC",
+      "Dagger",
+      "Action Chunking",
+      "Inverse Reinforcement Learning",
+      "De-noise Diffusion Policies",
+      "Kalman filtering"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "explain": "Слайд 2 перечисляет семь пунктов: Imitation Learning, Behavior Cloning, Limitations of BC, Dagger, Action Chunking, Inverse Reinforcement Learning, De-noise Diffusion Policies. Kalman filtering в списке нет.",
+    "source": "lections/L08-IL-class.pdf, слайд 2"
+  },
+  {
+    "id": "L08-01",
+    "topic": "L08",
+    "type": "single",
+    "concept": {
+      "story": "Ребёнок не понимает, как открыть дверь, пока не увидит это (слайд 3). В робототехнике вместо ручного программирования политики можно учиться на демонстрациях эксперта — это imitation learning.",
+      "question": "Что именно нужно собрать у эксперта, чтобы превратить обучение политики в задачу обучения с учителем?",
+      "idea": "Пары (state, action) из траекторий эксперта; если считать действия метками, получается behavior cloning."
+    },
+    "prompt": "How does L08 define imitation learning?",
+    "options": [
+      "Learning a policy from a collection of demonstrations (learning from demonstration).",
+      "Learning a reward function by interacting with the environment without demonstrations.",
+      "Planning with a known transition model and a known cost function.",
+      "Training a policy only on random actions."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайды 3–4: imitation learning — обучение политики по набору демонстраций. Это не единственный способ обучения и не гарантирует исследование всех режимов политики, но даёт данные эксперта.",
+    "source": "lections/L08-IL-class.pdf, слайды 3–4",
+    "slide": "L08 · сл. 3",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-10",
+    "topic": "L08",
+    "slide": "L08 · сл. 3",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "The slide sketches MDP → (S,A,P,R,γ) → π(). What does imitation learning learn in this picture?",
+    "options": [
+      "A policy π() from demonstrations, while the MDP tuple is known.",
+      "The transition matrix P.",
+      "The reward function R.",
+      "The discount factor γ."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 3: в MDP все компоненты (S,A,P,R,γ) известны, а imitation learning учит политику π() по набору демонстраций.",
+    "source": "lections/L08-IL-class.pdf, слайд 3"
+  },
+  {
+    "id": "L08-11",
+    "topic": "L08",
+    "slide": "L08 · сл. 4",
+    "type": "tf",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "According to L08, imitation learning is automatic and human learning has no additional components beyond demonstrations.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      1
+    ],
+    "explain": "Слайд 4: обучение не автоматическое, у человеческого обучения много других компонент. Полезно раскрывать «моды» политик, которые остались неисследованными.",
+    "source": "lections/L08-IL-class.pdf, слайд 4"
+  },
+  {
+    "id": "L08-12",
+    "topic": "L08",
+    "slide": "L08 · сл. 5",
+    "type": "derive",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Write the formal imitation-learning objective from L08 and identify the surrogate cost.",
+    "model": "π~ = argmin_{π∈Π} E_{(s,a)~d_{π*}} { l(s, π) }, where d_{π*} is the state-action distribution provided by the expert and l(s,π) is a surrogate cost used because the true cost C(·) is not available.",
+    "explain": "Слайд 5: цель — выбрать политику из пространства Π, минимизирующую ожидание по экспертной распределённой d_{π*}. Истинная стоимость C недоступна, поэтому вводится surrogate cost l(s,π).",
+    "source": "lections/L08-IL-class.pdf, слайд 5"
+  },
+  {
+    "id": "L08-13",
+    "topic": "L08",
+    "slide": "L08 · сл. 5",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Which assumption about the expert is made in the formal approach on slide 5?",
+    "options": [
+      "The expert follows a hidden optimality criterion, e.g. its trajectory minimizes Σ C(s_i,a_i).",
+      "The expert chooses actions uniformly at random.",
+      "The expert reveals the true cost C exactly.",
+      "The expert has no policy."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 5: предполагается, что эксперт следует скрытому критерию оптимальности: его траектория {(s_i*,a_i*)} минимизирует Σ C(s_i,a_i). Истинная C при этом неизвестна.",
+    "source": "lections/L08-IL-class.pdf, слайд 5"
+  },
+  {
+    "id": "L08-02",
+    "topic": "L08",
+    "type": "derive",
+    "prompt": "Write the behavior-cloning objective used in L08. Then explain how it changes for discrete binary actions in PS3.",
+    "model": "L08: min_θ E_{(s,a)~D_e} || a − π_θ(s) ||, where D_e is a dataset of state-action pairs from the expert distribution d_π*. For discrete binary actions PS3 replaces the regression error by binary cross-entropy on the logit z=π_θ(s): L(θ) = −(1/N) Σ_i [ a_i log σ(z_i) + (1−a_i) log(1−σ(z_i)) ], i.e. torch.nn.BCEWithLogitsLoss.",
+    "explain": "Слайд 6 задаёт BC как обучение с учителем на парах эксперта. В PS3 действия бинарные, поэтому вместо нормы разности используется BCE по логиту (train.py, criterion в строке 9).",
+    "source": "lections/L08-IL-class.pdf, слайд 6; files/PS3/train.py, строка 9",
+    "slide": "L08 · сл. 6",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "files/PS3/train.py"
+    ]
+  },
+  {
+    "id": "L08-14",
+    "topic": "L08",
+    "slide": "L08 · сл. 6",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "What is D_e in the behavior-cloning formulation?",
+    "options": [
+      "A dataset of state-action pairs sampled from the expert distribution d_{π*}.",
+      "The environment transition matrix.",
+      "The set of all policies Π.",
+      "The true cost function C(·)."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 6: D_e = {(s1,a1),...,(sN,aN)} ~ d_{π*}, то есть выборка пар состояние-действие из экспертного распределения. Она используется для обучения π_θ.",
+    "source": "lections/L08-IL-class.pdf, слайд 6"
+  },
+  {
+    "id": "L08-15",
+    "topic": "L08",
+    "slide": "L08 · сл. 6",
+    "type": "tf",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "BC approximates the policy with a parametric function (neural network) with parameters θ.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 6: в BC параметрическая функция политики аппроксимируется нейронной сетью с параметрами θ; обучение сводится к supervised learning.",
+    "source": "lections/L08-IL-class.pdf, слайд 6"
+  },
+  {
+    "id": "L08-08",
+    "topic": "L08",
+    "type": "multi",
+    "prompt": "Which items are listed in L08 as necessary ingredients of imitation learning? Select all that apply.",
+    "options": [
+      "State space (finite, discrete, continuous, etc.)",
+      "Action space (finite, discrete, continuous, etc.)",
+      "A dataset of state-action pairs drawn from the expert distribution",
+      "A goal state related to the task (implicit)",
+      "A transition distribution (Markovian or not)",
+      "A policy (plan), deterministic or stochastic",
+      "The true cost function C(·), known exactly"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "explain": "Слайд 7 перечисляет первые шесть пунктов. Истинная функция стоимости недоступна — на слайде 5 явно сказано, что используется surrogate cost l(s,π), поэтому последний пункт неверен.",
+    "source": "lections/L08-IL-class.pdf, слайды 5, 7",
+    "slide": "L08 · сл. 5, 7",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-17",
+    "topic": "L08",
+    "slide": "L08 · сл. 8",
+    "type": "multi",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide08_alvinn.png"
+    ],
+    "prompt": "Which facts about ALVINN (1988) are on slide 8? Select all that apply.",
+    "options": [
+      "A three-layer network for road following.",
+      "The first attempt for neural networks to drive.",
+      "The first attempt for sensorimotor policies.",
+      "A 30x32 video input retina.",
+      "An 8x32 range-finder input retina.",
+      "29 hidden units.",
+      "45 direction output units.",
+      "A transformer attention block."
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide08_alvinn.png",
+        "caption": "Архитектура ALVINN: видео 30x32 и range finder 8x32, 29 скрытых нейронов, 45 выходов направления.",
+        "source": "lections/L08-IL-class.pdf, слайд 8 (Pomerleau, NeurIPS 1988)"
+      }
+    ],
+    "explain": "Слайд 8 перечисляет три факта и показывает схему с двумя входами (30x32 video, 8x32 range finder), 29 hidden units и 45 direction output units. Transformer attention в 1988 году не использовался.",
+    "source": "lections/L08-IL-class.pdf, слайд 8"
+  },
+  {
+    "id": "L08-18",
+    "topic": "L08",
+    "slide": "L08 · сл. 8",
+    "type": "numeric",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide08_alvinn.png"
+    ],
+    "prompt": "How many hidden units does the ALVINN network on slide 8 have?",
+    "numeric": 29,
+    "tol": 0,
+    "images": [
+      {
+        "src": "assets/images/L08_slide08_alvinn.png",
+        "caption": "Схема сети ALVINN с подписью 29 Hidden Units.",
+        "source": "lections/L08-IL-class.pdf, слайд 8"
+      }
+    ],
+    "explain": "На схеме справа подписано «29 Hidden Units». Входы — 30x32 video retina и 8x32 range finder; выходы — 45 направлений.",
+    "source": "lections/L08-IL-class.pdf, слайд 8"
+  },
+  {
+    "id": "L08-19",
+    "topic": "L08",
+    "slide": "L08 · сл. 9",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "What data-collection detail about ALVINN is on slide 9?",
+    "options": [
+      "They used some simulated data to collect more data.",
+      "They used only real road data and no simulation.",
+      "They used no camera at all.",
+      "They trained without a neural network."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 9: роботом был фургон для навигации (NAVLAB); дополнительно использовались симулированные данные, чтобы собрать больше данных.",
+    "source": "lections/L08-IL-class.pdf, слайд 9"
+  },
+  {
+    "id": "L08-03",
+    "topic": "L08",
+    "type": "single",
+    "prompt": "According to L08, why does behavior cloning suffer from distribution shift?",
+    "options": [
+      "The iid assumption ignores that expert state-action samples come from correlated trajectories; small policy errors change visited states and compound over time.",
+      "The expert dataset is always too small, so the network memorizes it.",
+      "BC cannot represent neural networks with more than one hidden layer.",
+      "The environment reward is not available during training."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 10: loss предполагает iid выборку, но экспертная политика зависит от предыдущего состояния и траектории. Небольшое отклонение уводит агента в состояния, которых не было в демонстрациях, и ошибка накапливается.",
+    "source": "lections/L08-IL-class.pdf, слайд 10",
+    "slide": "L08 · сл. 10",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-20",
+    "topic": "L08",
+    "slide": "L08 · сл. 10",
+    "type": "derive",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Write the BC loss shown on slide 10 and explain why the iid assumption is problematic there.",
+    "model": "min_θ E_{(s,a)~D_e} || a − π_θ(s) ||. The loss assumes iid state-action samples, but expert trajectories are correlated: p(s_{t+1} | s1, a1, ..., st, at).",
+    "explain": "Слайд 10: loss минимизирует ошибку действия на выборке D_e, предполагая независимость пар. Экспертная политика обусловлена предыдущим состоянием и траекторией, поэтому пары коррелированы; отсюда distribution shift.",
+    "source": "lections/L08-IL-class.pdf, слайд 10"
+  },
+  {
+    "id": "L08-21",
+    "topic": "L08",
+    "slide": "L08 · сл. 10",
+    "type": "multi",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "What consequences of distribution shift in BC are stated on slide 10? Select all that apply.",
+    "options": [
+      "Errors compound over time.",
+      "A small deviation in the executed policy leads to unknown behavior.",
+      "The expert dataset automatically grows.",
+      "The expert policy improves during training."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explain": "Слайд 10: ошибки накапливаются со временем, и небольшое отклонение исполняемой политики ведёт к неизвестному поведению. Данные сами не растут, эксперт не обучается.",
+    "source": "lections/L08-IL-class.pdf, слайд 10"
+  },
+  {
+    "id": "L08-04",
+    "topic": "L08",
+    "type": "single",
+    "prompt": "In DAgger, what data are added at each iteration?",
+    "options": [
+      "States visited by the current policy, labelled with the expert's action, appended to the aggregated dataset.",
+      "Only states from the initial expert dataset, relabelled by the current policy.",
+      "Random states labelled by the current policy.",
+      "States visited by the expert, labelled by the current policy."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 11: π_i = β_i·π* + (1−β_i)·π̂_i; собираются состояния, посещённые π_i, и действия эксперта π*(s), затем D ← D ∪ D_i и обучение π̂_{i+1}. В ps3.pdf коэффициент смешивания назван gamma, в лекции — β_i; по смыслу это один и тот же коэффициент. [ПРОВЕРИТЬ]",
+    "source": "lections/L08-IL-class.pdf, слайд 11; files/PS3/ps3.pdf, task 3 (hint)",
+    "slide": "L08 · сл. 11",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "files/PS3/ps3.pdf"
+    ]
+  },
+  {
+    "id": "L08-22",
+    "topic": "L08",
+    "slide": "L08 · сл. 11",
+    "type": "derive",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Write the DAgger iteration from slide 11: the mixed policy, the data collected, the aggregation, and the training step.",
+    "model": "π_i = β_i π* + (1−β_i) π̂_i. Sample T-step trajectories using π_i. Get D_i = {(s, π*(s))} of visited states by π_i and actions given by the expert. Aggregate D ← D ∪ D_i. Train classifier π̂_{i+1} on D. Return the best π̂_i on validation.",
+    "explain": "Слайд 11, Algorithm 3.1: смесь эксперта и текущей политики собирает траектории; эксперт размечает посещённые состояния; датасет агрегируется; классификатор переобучается. Возвращается лучшая политика по validation.",
+    "source": "lections/L08-IL-class.pdf, слайд 11"
+  },
+  {
+    "id": "L08-23",
+    "topic": "L08",
+    "slide": "L08 · сл. 11",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "What is the role of the classifier training step in DAgger?",
+    "options": [
+      "It is supervised learning (BC) on the aggregated dataset.",
+      "It computes the transition matrix.",
+      "It solves a POMDP.",
+      "It optimizes the true cost C directly."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 11: «Train classifier π̂_{i+1} on D» — это обучение с учителем на агрегированных парах, то есть BC на расширенном датасете. Оно не решает POMDP и не оптимизирует C напрямую.",
+    "source": "lections/L08-IL-class.pdf, слайд 11"
+  },
+  {
+    "id": "L08-05",
+    "topic": "L08",
+    "type": "compare",
+    "prompt": "Compare BC and DAgger: what data does each method train on, and how does DAgger address distribution shift?",
+    "model": "BC trains on a fixed dataset D_e of state-action pairs from the expert. DAgger starts from such data but at each iteration rolls out the current policy, asks the expert to label the visited states, aggregates these new pairs into the dataset, and retrains. This exposes the learner to states induced by its own errors, which is meant to alleviate the distribution shift of BC.",
+    "explain": "Слайды 6, 10–11. BC не видит состояний, в которые сам попадает; DAgger добавляет именно такие состояния с экспертными метками.",
+    "source": "lections/L08-IL-class.pdf, слайды 6, 10–11",
+    "slide": "L08 · сл. 6, 10–11",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-24",
+    "topic": "L08",
+    "slide": "L08 · сл. 12",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Besides the algorithm, what does the DAgger paper provide according to slide 12?",
+    "options": [
+      "A theoretical analysis of regret over the sequence of trained policies, and experiments on video games and handwritten characters.",
+      "A proof that BC is always optimal.",
+      "A new robotic environment.",
+      "A replacement reward function."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 12: статья даёт теоретический анализ regret для последовательности обученных политик; эксперименты — видеоигры и рукописные символы.",
+    "source": "lections/L08-IL-class.pdf, слайд 12"
+  },
+  {
+    "id": "L08-25",
+    "topic": "L08",
+    "slide": "L08 · сл. 13",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide13_nvidia_collect.png"
+    ],
+    "prompt": "Which statement matches the NVIDIA end-to-end setup on slide 13?",
+    "options": [
+      "Raw pixels from a single front-facing camera are mapped directly to steering commands; data were collected with three different experts.",
+      "Lidar points are mapped to steering commands using a rule-based planner.",
+      "The system classifies road images into discrete labels.",
+      "The system uses only the center camera and no expert data."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide13_nvidia_collect.png",
+        "caption": "Система сбора данных NVIDIA: три камеры, угол руля через CAN, внешний SSD.",
+        "source": "lections/L08-IL-class.pdf, слайд 13 (Bojarski et al., 2016)"
+      }
+    ],
+    "explain": "Слайд 13: вход — сырые пиксели одной фронтальной камеры, выход — команда руля; новизна — сбор данных с тремя разными экспертами. На схеме также три камеры и запись угла руля.",
+    "source": "lections/L08-IL-class.pdf, слайд 13"
+  },
+  {
+    "id": "L08-26",
+    "topic": "L08",
+    "slide": "L08 · сл. 14",
+    "type": "multi",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide14_nvidia_train.png"
+    ],
+    "prompt": "Which training details are shown on slide 14? Select all that apply.",
+    "options": [
+      "The recorded steering angle is adjusted for shift and rotation.",
+      "Camera images receive random shift and rotation.",
+      "A CNN computes the steering command.",
+      "The error is backpropagated to adjust weights."
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide14_nvidia_train.png",
+        "caption": "Схема обучения NVIDIA: аугментация сдвигом/поворотом, CNN, сравнение с записанным углом руля, backpropagation.",
+        "source": "lections/L08-IL-class.pdf, слайд 14"
+      }
+    ],
+    "explain": "Слайд 14: записанный угол руля корректируется под shift и rotation; изображения камер случайно сдвигаются и поворачиваются; CNN выдаёт команду; ошибка сравнивается с желаемой командой и идёт в backpropagation.",
+    "source": "lections/L08-IL-class.pdf, слайд 14"
+  },
+  {
+    "id": "L08-27",
+    "topic": "L08",
+    "slide": "L08 · сл. 15",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "What is the inference pipeline on slide 15?",
+    "options": [
+      "Center camera → CNN → network-computed steering command → drive-by-wire interface.",
+      "Three cameras → lidar planner → CAN brake.",
+      "Camera → SLAM → controller.",
+      "Lidar → CNN → steering."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 15: на инференсе используется одна центральная камера; CNN выдаёт команду руля, которая передаётся в drive-by-wire интерфейс. Три камеры нужны были для сбора/обучения.",
+    "source": "lections/L08-IL-class.pdf, слайд 15"
+  },
+  {
+    "id": "L08-28",
+    "topic": "L08",
+    "slide": "L08 · сл. 16",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide16_chunking.png"
+    ],
+    "prompt": "Which limitation of existing IL motivates Action Chunking on slide 16?",
+    "options": [
+      "Poor performance on fine-grained tasks that require high-frequency and closed-loop feedback.",
+      "The models use too much memory.",
+      "There are no cameras available.",
+      "There are no expert demonstrations."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide16_chunking.png",
+        "caption": "Action Chunking: политика выдаёт блок действий; Temporal Ensemble смешивает перекрывающиеся чанки с весами.",
+        "source": "lections/L08-IL-class.pdf, слайд 16 (Zhao et al., RSS 2023)"
+      }
+    ],
+    "explain": "Слайд 16: существующие IL плохо работают на fine-grained задачах, требующих высокочастотной и замкнутой обратной связи. Action Chunking предсказывает блок действий и применяет temporal ensemble.",
+    "source": "lections/L08-IL-class.pdf, слайд 16"
+  },
+  {
+    "id": "L08-29",
+    "topic": "L08",
+    "slide": "L08 · сл. 16",
+    "type": "numeric",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide16_chunking.png"
+    ],
+    "prompt": "On slide 16, the temporal-ensemble example uses weights [0.5, 0.3, 0.2, 0.1]. What is their sum?",
+    "numeric": 1.1,
+    "tol": 0.001,
+    "images": [
+      {
+        "src": "assets/images/L08_slide16_chunking.png",
+        "caption": "Temporal Ensemble с весами [0.5, 0.3, 0.2, 0.1].",
+        "source": "lections/L08-IL-class.pdf, слайд 16"
+      }
+    ],
+    "explain": "0.5+0.3+0.2+0.1=1.1. Как написано на слайде, веса не нормированы на 1. [ПРОВЕРИТЬ], предполагалось ли нормирование или это опечатка; в задании фиксируется фактическая сумма.",
+    "source": "lections/L08-IL-class.pdf, слайд 16"
+  },
+  {
+    "id": "L08-06",
+    "topic": "L08",
+    "type": "single",
+    "prompt": "What is the main idea of the Action Chunking Transformer (ALOHA) in L08?",
+    "options": [
+      "The policy predicts a sequence (chunk) of actions from the current observation, capturing temporal relations between actions.",
+      "The policy predicts one action and ignores the observation history.",
+      "The controller solves a full MDP by value iteration at every step.",
+      "The policy is trained only with inverse reinforcement learning."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайды 16–17: политика предсказывает последовательность действий, что сближает подход с MPC и учитывает временные связи; мотивация — fine-grained задачи с высокочастотной обратной связью.",
+    "source": "lections/L08-IL-class.pdf, слайды 16–17",
+    "slide": "L08 · сл. 16–17",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-31",
+    "topic": "L08",
+    "slide": "L08 · сл. 17",
+    "type": "derive",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Write the action-chunking policy from slide 17 and state what it approximates.",
+    "model": "π_θ(a_{t:t+k} | s_t): given the current observation, the policy predicts a sequence of k actions. It approximates a correlated policy, or a family of policies at each instant, and captures temporal relations between actions.",
+    "explain": "Слайд 17: политика возвращает последовательность действий, а не одно действие. Это приближение коррелированной политики; идея близка к MPC и Diffusion Policy.",
+    "source": "lections/L08-IL-class.pdf, слайд 17"
+  },
+  {
+    "id": "L08-07",
+    "topic": "L08",
+    "type": "single",
+    "prompt": "Which statement about Diffusion Policy matches L08?",
+    "options": [
+      "It uses denoising diffusion processes as the policy learner and can represent multi-modal policies; it also works with chunks of actions.",
+      "It removes the need for expert demonstrations.",
+      "It is a tabular value-iteration method for POMDPs.",
+      "It estimates the expert cost function and then plans."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 18: Diffusion Policy использует denoise diffusion processes из генеративных моделей, работает с чанками действий и допускает мультимодальные политики.",
+    "source": "lections/L08-IL-class.pdf, слайд 18",
+    "slide": "L08 · сл. 18",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "L08-32",
+    "topic": "L08",
+    "slide": "L08 · сл. 18",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide18_diffusion.png"
+    ],
+    "prompt": "What does the comparison figure on slide 18 illustrate?",
+    "options": [
+      "Diffusion Policy produces multi-modal trajectories, unlike the other shown baselines.",
+      "Diffusion Policy is faster than all baselines.",
+      "Diffusion Policy needs no expert data.",
+      "Diffusion Policy is a tabular method."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide18_diffusion.png",
+        "caption": "Сравнение траекторий: Diffusion Policy, LSTM-GMM, BET, IBC; diffusion покрывает несколько мод.",
+        "source": "lections/L08-IL-class.pdf, слайд 18 (Chi et al., RSS 2023 / IJRR 2025)"
+      }
+    ],
+    "explain": "Слайд 18: Diffusion Policy использует denoising diffusion, работает с чанками действий и позволяет мультимодальные политики. На рисунке его траектории покрывают несколько мод, тогда как baselines концентрируются иначе.",
+    "source": "lections/L08-IL-class.pdf, слайд 18"
+  },
+  {
+    "id": "L08-33",
+    "topic": "L08",
+    "slide": "L08 · сл. 19",
+    "type": "derive",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Write the inverse-reinforcement-learning objective on slide 19 and say what is learned.",
+    "model": "The expert trajectory satisfies {(s_i*, a_i*)}_{i=0,...,H} = argmin { Σ_{i=0}^{H} C(s_i, a_i) }. IRL uses expert data to approximate the cost function, e.g. C~_θ(s,a) by a function approximator or NN; the result can then be used for planning or reinforcement learning.",
+    "explain": "Слайд 19: IRL (inverse optimal control) восстанавливает функцию стоимости эксперта по его данным. Приближение C~_θ затем используется для планирования или RL.",
+    "source": "lections/L08-IL-class.pdf, слайд 19"
+  },
+  {
+    "id": "L08-34",
+    "topic": "L08",
+    "slide": "L08 · сл. 20",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf",
+      "assets/images/L08_slide20_cartpole.png"
+    ],
+    "prompt": "Which description of Gymnasium matches slide 20?",
+    "options": [
+      "A popular package with a unified interface for learning environments; environments may have discrete or continuous observation and action spaces.",
+      "A package that only contains CartPole.",
+      "A library for solving POMDPs exactly.",
+      "A dataset of expert demonstrations."
+    ],
+    "answer": [
+      0
+    ],
+    "images": [
+      {
+        "src": "assets/images/L08_slide20_cartpole.png",
+        "caption": "CartPole из Gym: состояние (x, xdot, θ, θdot), действия {left, right}.",
+        "source": "lections/L08-IL-class.pdf, слайд 20"
+      }
+    ],
+    "explain": "Слайд 20: Gym — популярный пакет с единым интерфейсом для сред обучения; наблюдения и действия могут быть дискретными или непрерывными. На рисунке среди сред — CartPole с состоянием (x, xdot, θ, θdot) и действиями {left, right}.",
+    "source": "lections/L08-IL-class.pdf, слайд 20"
+  },
+  {
+    "id": "L08-35",
+    "topic": "L08",
+    "slide": "L08 · сл. 21",
+    "type": "single",
+    "files": [
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "According to the PS3 slide, why is binary cross entropy used for CartPole?",
+    "options": [
+      "The environment uses a discrete (binary) action space.",
+      "The observations are images.",
+      "The reward is continuous.",
+      "The network is a transformer."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Слайд 21: среда CartPole использует дискретное пространство действий, поэтому для BC/DAgger применяется binary cross entropy; это указано и в инструкции PS3.",
+    "source": "lections/L08-IL-class.pdf, слайд 21"
+  },
+  {
+    "id": "PS3-09",
+    "topic": "PS3",
+    "slide": "PS3 · с. 1",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "What must be uploaded for PS3 according to the submission instructions?",
+    "options": [
+      "A .tar.gz or .zip with the eight .py files under yourname_ps3/, plus a PDF with all answers named yourname_ps3.pdf.",
+      "Only a PDF with answers.",
+      "Only the code archive.",
+      "A video of the experiments."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "ps3.pdf, с. 1: два вложения — архив с каталогом yourname_ps3/ и восемью файлами (data_generation.py, eval.py, policy.py, task_1.py, task_2.py, task_3.py, train.py, visualize.py) и PDF yourname_ps3.pdf. Дедлайн 11:59pm 8 декабря.",
+    "source": "files/PS3/ps3.pdf, с. 1 (Submission Instructions)"
+  },
+  {
+    "id": "PS3-01",
+    "topic": "PS3",
+    "type": "single",
+    "concept": {
+      "story": "PS3 использует CartPole — классический benchmark из Gymnasium (ps3.pdf, task 1). Сначала строится эксперт-контроллер, затем его поведение копируется нейросетью (behavior cloning), а DAgger исправляет ошибки копирования.",
+      "question": "Почему для обучения политики сначала строят эксперта, хотя истинная оптимальная политика неизвестна?",
+      "idea": "Эксперт даёт пары (state, action); imitation learning превращает задачу в обучение с учителем, а качество эксперта проверяется по длине эпизода."
+    },
+    "prompt": "What is the state space of CartPole-v1 used in PS3? Use env.observation_space and the description in policy.py.",
+    "options": [
+      "4-dimensional continuous vector: [cart position, cart velocity, pole angle, pole velocity]",
+      "2-dimensional: [cart position, pole angle]",
+      "A discrete set of 4 states",
+      "An image of the scene from a camera"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "policy.py, docstring эксперта: state имеет shape (4,) и порядок [cart_position, cart_velocity, pole_angle, pole_velocity]. ps3.pdf task 1A просит проверить это через env.observation_space.",
+    "source": "files/PS3/ps3.pdf, task 1A; files/PS3/policy.py, строки 6–14",
+    "slide": "PS3 · с. 1, Task 1A",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/policy.py"
+    ]
+  },
+  {
+    "id": "PS3-10",
+    "topic": "PS3",
+    "slide": "PS3 · с. 1–3",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Page 1 says the problem set has two tasks, but Tasks 1, 2 and 3 are listed. What is the correct audit note?",
+    "options": [
+      "This is a contradiction in the document; mark it [ПРОВЕРИТЬ] and do not silently drop Task 3.",
+      "Ignore Task 3 because page 1 says two tasks.",
+      "There are two tasks because Task 3 is optional.",
+      "The PDF text is wrong; there are only two tasks."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "На с. 1 написано «two tasks», но далее идут Task 1 (30 pts), Task 2 (30 pts) и Task 3 (40 pts). По правилу README противоречие помечается [ПРОВЕРИТЬ]; методичка не выбирает одну версию молча.",
+    "source": "files/PS3/ps3.pdf, с. 1–3"
+  },
+  {
+    "id": "PS3-02",
+    "topic": "PS3",
+    "type": "single",
+    "prompt": "What is the action space of CartPole-v1 in PS3?",
+    "options": [
+      "Discrete with 2 actions: 0 = push left, 1 = push right",
+      "Continuous torque in [−1, 1]",
+      "Discrete with 4 actions: left, right, up, down",
+      "Binary action where 0 = push right, 1 = push left"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "policy.py, docstring: action — int, 0 = push left, 1 = push right. В ps3.pdf task 1B и в задании DAgger подчёркнуто, что пространство действий дискретное.",
+    "source": "files/PS3/ps3.pdf, task 1B; files/PS3/policy.py, строки 6–17",
+    "slide": "PS3 · с. 2, Task 1B",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/policy.py"
+    ]
+  },
+  {
+    "id": "PS3-03",
+    "topic": "PS3",
+    "type": "single",
+    "prompt": "PS3 defines the expert as a_t = π(s_t) = −k(s_t − s_G). In policy.py, K = [−2, −2, 12, 3], torque = K·state, and action = 1 if torque > 0. Which statement is consistent with both?",
+    "options": [
+      "With s_G = 0 and K = −k (i.e. k = [2, 2, −12, −3]), the test K·s > 0 is the same as −k·(s − s_G) > 0: action 1 when the feedback command is positive.",
+      "The code applies a softmax over four gains, so the action is stochastic.",
+      "The code outputs a continuous torque, not a discrete action.",
+      "The code ignores the pole angle and pole velocity."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Вектор K жёстко задан и умножается на state; затем скалярное произведение сравнивается с нулём, и получается дискретное действие. При s_G=0 формула −k·s совпадает с K·s, если K=−k. Знак определяет, в какую сторону толкать тележку. В материалах s_G явно не определено, поэтому предположение s_G=0 нужно сверить с постановкой. [ПРОВЕРИТЬ]",
+    "source": "files/PS3/ps3.pdf, task 1C; files/PS3/policy.py, строки 16–25",
+    "slide": "PS3 · с. 2, Task 1C",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/policy.py"
+    ]
+  },
+  {
+    "id": "PS3-11",
+    "topic": "PS3",
+    "slide": "PS3 · с. 2, Task 1C",
+    "type": "text",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Task 1C asks to explain the expert policy in terms of L06. Can this be answered from the folder materials? Justify.",
+    "model": "ps3.pdf refers to L06, but no L06 file is present in the folder. The guide cannot verify the intended explanation from sources; this item is marked [ПРОВЕРИТЬ] / missing material rather than inventing an answer.",
+    "explain": "В папке есть только L07 и L08; L06 отсутствует. По правилу «нет источника — нет задания» объяснение в терминах L06 не составляется.",
+    "source": "files/PS3/ps3.pdf, с. 2, Task 1C; инвентаризация папки lections/"
+  },
+  {
+    "id": "PS3-08",
+    "topic": "PS3",
+    "type": "text",
+    "prompt": "Task 1D asks you to record the expert with visualize.record_expert_episode and judge whether it is a good expert, close to optimal. What evidence would you report, and what does the code let you tune?",
+    "model": "Run record_expert_episode; report the episode length (up to 500 steps) and describe whether the pole stays upright. The only tunable part is the gain vector K in policy.py (the code marks it 'tunning them'); the action is 1 when K·state > 0. A controller that survives the full horizon is a good expert for this benchmark; early termination means the gains are not good enough. The provided files otherwise need no modification.",
+    "explain": "ps3.pdf task 1D просит записать эпизод эксперта и обосновать качество; policy.py содержит закомментированный комментарий про тюнинг K, а visualize.py — функцию записи видео.",
+    "source": "files/PS3/ps3.pdf, task 1D; files/PS3/policy.py; files/PS3/visualize.py",
+    "slide": "PS3 · с. 2, Task 1D",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/policy.py",
+      "files/PS3/visualize.py"
+    ]
+  },
+  {
+    "id": "PS3-12",
+    "topic": "PS3",
+    "slide": "PS3 · с. 2, Task 2",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Which PS3 files are marked 'No need to modify' in Task 2?",
+    "options": [
+      "data_generation.py, policy.py, visualize.py, eval.py",
+      "train.py",
+      "All files",
+      "Only policy.py"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "ps3.pdf, с. 2: data_generation.py, policy.py, visualize.py и eval.py помечены «No need to modify». Основная работа — в train.py.",
+    "source": "files/PS3/ps3.pdf, с. 2, Task 2"
+  },
+  {
+    "id": "PS3-04",
+    "topic": "PS3",
+    "type": "derive",
+    "prompt": "Task 2B: formulate the training loss for behavior cloning when actions are discrete and binary. Relate it to the criterion already present in train.py.",
+    "model": "Let z = π_θ(s) be the single logit. For a binary action a ∈ {0,1}: L(θ) = −(1/N) Σ_i [ a_i log σ(z_i) + (1−a_i) log(1−σ(z_i)) ]. This is torch.nn.BCEWithLogitsLoss, which takes logits and applies the sigmoid internally; no sigmoid should be applied before the loss.",
+    "explain": "ps3.pdf task 2B указывает, что действия дискретные и бинарные, а criterion в train.py уже задан как BCEWithLogitsLoss. Поэтому формулировка — бинарная кросс-энтропия по логиту.",
+    "source": "files/PS3/ps3.pdf, task 2B; files/PS3/train.py, строка 9",
+    "slide": "PS3 · с. 2, Task 2B",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/train.py"
+    ]
+  },
+  {
+    "id": "PS3-05",
+    "topic": "PS3",
+    "type": "debug",
+    "prompt": "The TODO lines in train_bc are incomplete. Complete them so that BCEWithLogitsLoss works with actions of shape (batch,) and logits of shape (batch, 1).",
+    "code": "for xb, yb in loader:\n    xb, yb = xb.to(device), yb.to(device)\n    logits = policy(...  #TODO\n    loss = criterion(... #TODO\n    opt.zero_grad()\n    loss.backward()\n    opt.step()",
+    "model": "logits = policy(xb)                 # (batch, 1)\nlogits = logits.squeeze(1)          # (batch,)\nloss = criterion(logits, yb.float())\n\n# Alternative: keep logits (batch, 1) and use\n# loss = criterion(logits, yb.unsqueeze(1).float())",
+    "hint": "BCEWithLogitsLoss requires logits and targets to have the same shape.",
+    "explain": "ps3.pdf task 2C прямо подсказывает squeeze/unsqueeze для согласования размерностей. Target должен быть float: BCEWithLogitsLoss не принимает int64-метки без приведения.",
+    "source": "files/PS3/train.py, строки 19–21; files/PS3/ps3.pdf, task 2C",
+    "slide": "PS3 · с. 2, Task 2C",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/train.py"
+    ]
+  },
+  {
+    "id": "PS3-13",
+    "topic": "PS3",
+    "slide": "PS3 · с. 2, Task 2C",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Task 2C hint suggests which operations to match logits and labels?",
+    "options": [
+      "unsqueeze or squeeze",
+      "softmax",
+      "argmax",
+      "one-hot encoding"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "ps3.pdf, Task 2C Hint: проверить размерности labels и logits и согласовать их через torch.unsqueeze или squeeze. Softmax/argmax/one-hot там не предлагаются.",
+    "source": "files/PS3/ps3.pdf, с. 2, Task 2C"
+  },
+  {
+    "id": "PS3-14",
+    "topic": "PS3",
+    "slide": "PS3 · с. 2, Task 2D",
+    "type": "text",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Task 2D: describe the experiment plan and what to report.",
+    "model": "Generate expert data with different numbers of episodes in collect_expert_data, starting with 5; train BC with different numbers of epochs; report the improvement in training loss across epochs and evaluate the policy with eval.py. Multiple evaluation runs are needed because CartPole output is noisy.",
+    "explain": "ps3.pdf, Task 2D: начать с 5 эпизодов, варьировать число эпох, сообщить улучшение loss и оценку из eval.py. В описании eval.py отдельно сказано, что среда шумная и нужны несколько прогонов.",
+    "source": "files/PS3/ps3.pdf, с. 2, Task 2D; files/PS3/eval.py"
+  },
+  {
+    "id": "PS3-15",
+    "topic": "PS3",
+    "slide": "PS3 · с. 3, Task 3",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "Which description of DAgger in PS3 matches the source?",
+    "options": [
+      "It addresses the distribution shift inherent in BC and comes with theoretical regret guarantees.",
+      "It removes the need for an expert.",
+      "It is a POMDP solver.",
+      "It trains only on the initial expert dataset."
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "ps3.pdf, с. 3: DAgger решает distribution shift, присущий BC, и даёт теоретические гарантии на regret последовательности политик. Ссылка — Ross, Gordon, Bagnell, AISTATS 2011.",
+    "source": "files/PS3/ps3.pdf, с. 3, Task 3"
+  },
+  {
+    "id": "PS3-06",
+    "topic": "PS3",
+    "type": "code",
+    "prompt": "Implement the DAgger loop in train_dagger (PS3 Task 3). Use β = 0: roll out the current network policy, label every visited state with the expert action, then retrain with train_bc.",
+    "model": "for iteration in range(iterations):\n    new_states, new_actions = [], []\n    for ep in range(episodes_per_iter):\n        obs, _ = env.reset()\n        for t in range(max_steps):\n            x = torch.from_numpy(obs).float().unsqueeze(0)\n            with torch.no_grad():\n                logits = model(x)\n            a = 1 if logits.item() > 0 else 0\n            new_states.append(obs)\n            new_actions.append(expert_policy(obs))   # expert label\n            obs, _, terminated, truncated, _ = env.step(a)\n            if terminated or truncated:\n                break\n    states = np.concatenate([states, np.array(new_states, dtype=np.float32)])\n    actions = np.concatenate([actions, np.array(new_actions, dtype=np.int64)])\n    model = train_bc(model, states, actions, epochs=epochs, lr=lr)\nreturn model",
+    "hint": "At each visited state, the executed action comes from the network and the stored label comes from the expert.",
+    "explain": "Слайд 11: состояния собирает текущая политика, метки даёт эксперт, затем D ← D ∪ D_i и переобучение. Hint в ps3.pdf разрешает β=0, то есть роллауты чистой текущей политикой.",
+    "source": "files/PS3/ps3.pdf, task 3A–3B; lections/L08-IL-class.pdf, слайд 11; files/PS3/train.py",
+    "slide": "PS3 · с. 3, Task 3A–B",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "files/PS3/train.py",
+      "lections/L08-IL-class.pdf"
+    ]
+  },
+  {
+    "id": "PS3-16",
+    "topic": "PS3",
+    "slide": "PS3 · с. 3, Task 3A",
+    "type": "single",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "lections/L08-IL-class.pdf"
+    ],
+    "prompt": "In the PS3 DAgger hint, setting the discrete coefficient to 0 means...",
+    "options": [
+      "total contribution of the network policy (rollouts with the current policy only)",
+      "rollouts with the expert only",
+      "no training at all",
+      "no environment interaction"
+    ],
+    "answer": [
+      0
+    ],
+    "explain": "Hint: коэффициент дискретный и может быть равен 0, что даёт полный вклад политики сети в смешанную политику. В ps3.pdf коэффициент назван gamma, на слайде L08 — β_i; по смыслу это коэффициент смешивания. [ПРОВЕРИТЬ]",
+    "source": "files/PS3/ps3.pdf, с. 3, Task 3A (hint); lections/L08-IL-class.pdf, слайд 11"
+  },
+  {
+    "id": "PS3-17",
+    "topic": "PS3",
+    "slide": "PS3 · с. 3, Task 3C",
+    "type": "text",
+    "files": [
+      "files/PS3/ps3.pdf"
+    ],
+    "prompt": "Task 3C: what experiments and comments does Dagger Analysis require?",
+    "model": "Run multiple training experiments with different values of the algorithm (e.g. iterations, episodes_per_iter, prior episodes) and comment on the results — compare evaluation lengths and training behaviour across settings.",
+    "explain": "ps3.pdf, Task 3C: требуется несколько тренировочных экспериментов с разными значениями параметров алгоритма и комментарий к результатам.",
+    "source": "files/PS3/ps3.pdf, с. 3, Task 3C"
+  },
+  {
+    "id": "PS3-07",
+    "topic": "PS3",
+    "type": "compare",
+    "prompt": "Compare BC and DAgger for CartPole as designed in PS3 (Task 3D). What changes when BC gets 30 episodes versus DAgger with 5 prior episodes and several iterations? What should be reported to justify the answer?",
+    "model": "BC trains only on the fixed expert dataset; with few episodes it is prone to distribution shift when its own errors move the cart and pole into states absent from the demonstrations. DAgger adds states visited by the current policy, labels them with the expert, and retrains, so it can learn to recover from its own mistakes. A fair comparison fixes the total episode budget and reports evaluation lengths from eval.py over multiple runs, since CartPole is noisy. PS3 notes that BC with many more episodes (e.g. 30) can already be very successful, so the comparison should vary the number of prior BC episodes, the number of DAgger iterations, and episodes_per_iter.",
+    "explain": "Слайд 10 объясняет distribution shift BC; слайд 11 — механизм DAgger. ps3.pdf task 3D требует сравнить при эквивалентном числе эпизодов и обосновать ответ.",
+    "source": "files/PS3/ps3.pdf, task 3D; lections/L08-IL-class.pdf, слайды 10–11",
+    "slide": "PS3 · с. 3, Task 3D",
+    "files": [
+      "files/PS3/ps3.pdf",
+      "lections/L08-IL-class.pdf"
+    ]
+  }
+];
+
+/* ======================= СОСТОЯНИЕ ======================= */
+const KEY = "guide_ps3_v1";
+const LIMIT = TASKS.length;
+let store;
+try { store = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ store = null; }
+if(!store || !store.tasks) store = { idx:0, tasks:{} };
+if(typeof store.idx !== "number" || store.idx < 0 || store.idx >= LIMIT) store.idx = 0;
+if(!("filter" in store)) store.filter = store.file ? "file:" + store.file : null;
+delete store.file;
+if(store.filter && !filterDefs().some(d => d.key === store.filter)) store.filter = null;
+
+const $ = s => document.querySelector(s);
+const card = $("#card");
+
+function ts(id){
+  if(!store.tasks[id]) store.tasks[id] = { sel:[], checked:false, text:"", revealed:false, idea:false, value:"", note:"", hideAnswer:false };
+  return store.tasks[id];
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
+}
+function eqSet(a,b){
+  return a.length === b.length && a.slice().sort().join(",") === b.slice().sort().join(",");
+}
+function done(t){
+  const s = ts(t.id);
+  return t.type === "single" || t.type === "multi" || t.type === "tf" || t.type === "numeric"
+    ? s.checked : s.revealed;
+}
+function esc(t){
+  return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fileName(p){
+  const b = String(p).split("/").pop();
+  return b.length > 26 ? b.slice(0,14) + "…" + b.slice(-8) : b;
+}
+function isImg(p){
+  return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(p);
+}
+function taskTags(files){
+  const out = [], imgs = [];
+  (files||[]).forEach(f => {
+    if(isImg(f)) imgs.push(f);
+    else out.push({label:fileName(f), title:f});
+  });
+  if(imgs.length) out.push({label:"Картинки", title:imgs.join(", ")});
+  return out;
+}
+function filterDefs(){
+  const defs = [];
+  TASKS.forEach(t => (t.files||[]).forEach(f => {
+    if(isImg(f)){
+      if(!defs.some(d => d.key === "img")){
+        defs.push({key:"img", label:"Картинки", title:"Все изображения", test:t=> (t.files||[]).some(isImg)});
+      }
+    } else {
+      const key = "file:" + f;
+      if(!defs.some(d => d.key === key)){
+        defs.push({key, label:fileName(f), title:f, test:t=> (t.files||[]).includes(f)});
+      }
+    }
+  }));
+  return defs;
+}
+function matchesFilter(t){
+  if(!store.filter) return true;
+  if(store.filter === "img") return (t.files||[]).some(isImg);
+  if(store.filter.indexOf("file:") === 0){
+    const path = store.filter.slice(5);
+    return (t.files||[]).includes(path);
+  }
+  return true;
+}
+function isObjective(t){
+  return ["single","multi","tf","numeric"].includes(t.type);
+}
+function visibleIdxs(){
+  return TASKS.map((t,i)=>i).filter(i => matchesFilter(TASKS[i]));
+}
+function seqPos(idxs){
+  const p = idxs.indexOf(store.idx);
+  return p < 0 ? 0 : p;
+}
+/* 1 ... 7 8 9 ... 115: окно вокруг текущего задания + края */
+function pageItems(total, current, slots){
+  if(total <= slots) return Array.from({length:total}, (_,i)=>i+1);
+  const win = Math.max(3, slots - 4);
+  let start = Math.max(2, current - Math.floor(win/2));
+  let end = start + win - 1;
+  if(end > total - 1){
+    end = total - 1;
+    start = Math.max(2, end - win + 1);
+  }
+  const out = [1];
+  if(start > 2) out.push("…");
+  for(let i=start;i<=end;i++) out.push(i);
+  if(end < total - 1) out.push("…");
+  out.push(total);
+  return out;
+}
+
+/* ======================= ОТРИСОВКА ======================= */
+function render(){
+  const t = TASKS[store.idx];
+  const s = ts(t.id);
+  const viewPos = Math.max(1, visibleIdxs().indexOf(store.idx) + 1);
+  const typeLabel = {single:"один ответ",multi:"несколько ответов",tf:"верно / неверно",numeric:"численный ответ",text:"открытый ответ",code:"код",derive:"вывод",compare:"сравнение",debug:"найти ошибку"}[t.type] || t.type;
+
+  let html = `<article class="card">
+    <div class="meta">
+      <span class="badge">${t.topic}</span>
+      ${t.slide ? `<span class="badge slide">${esc(t.slide)}</span>` : ""}
+      <span class="num">#${viewPos}</span>
+      <span class="kind">${typeLabel}</span>
+      <button class="copy" data-copy="${t.id}">Копировать</button>
+    </div>`;
+  const tags = taskTags(t.files);
+  if(tags.length){
+    html += `<div class="tags">` + tags.map(x=>
+      `<span class="badge file" title="${esc(x.title)}">${esc(x.label)}</span>`
+    ).join("") + `</div>`;
+  }
+
+  if(t.concept){
+    html += `<div class="concept">
+      <div class="ct">Зачем это нужно</div>
+      <p>${esc(t.concept.story)}</p>
+      <p class="cq">Вопрос на подумать: ${esc(t.concept.question)}</p>
+      <button class="idea-btn" data-idea="1">${s.idea ? "Скрыть направление мысли" : "Направление мысли"}</button>
+      <div class="idea ${s.idea ? "show" : ""}">${esc(t.concept.idea)}</div>
+    </div>`;
+  }
+
+  html += `<p class="prompt">${esc(t.prompt)}</p>`;
+  if(t.code) html += `<pre>${esc(t.code)}</pre>`;
+
+  if(t.images && t.images.length){
+    html += `<div class="figs ${t.images.length > 1 ? "two" : ""}">` + t.images.map(im=>
+      `<figure><a href="${esc(im.src)}" target="_blank" rel="noopener"><img src="${esc(im.src)}" alt="${esc(im.caption)}"></a>
+        <figcaption><b>${esc(im.caption)}</b><br>${esc(im.source)}</figcaption></figure>`
+    ).join("") + `</div>`;
+  }
+
+  if(isObjective(t)){
+    if(t.type === "numeric"){
+      html += `<input type="text" inputmode="decimal" id="answer-input" placeholder="Введите число" value="${esc(s.value||"")}" ${s.checked?"disabled":""}>
+        <div class="row"><button class="btn primary" id="check" ${s.checked?"disabled":""}>Проверить</button>${s.checked ? `<button class="btn" id="toggle-answer">${s.hideAnswer ? "Показать ответ" : "Скрыть ответ"}</button>` : ""}<span id="verdict"></span></div>`;
+    } else {
+      html += `<div class="opts">` + t.options.map((o,i)=>{
+        let cls = "opt" + (t.type === "multi" ? " multi" : "");
+        if(s.sel.includes(i)) cls += " sel";
+        if(s.checked && !s.hideAnswer){
+          if(t.answer.includes(i)) cls += " correct";
+          else if(s.sel.includes(i)) cls += " wrong";
+        }
+        return `<button class="${cls}" data-i="${i}" ${s.checked?"disabled":""}><span class="mark"></span><span>${esc(o)}</span></button>`;
+      }).join("") + `</div>
+      <div class="row"><button class="btn primary" id="check" ${s.checked?"disabled":""}>Проверить</button>${s.checked ? `<button class="btn" id="toggle-answer">${s.hideAnswer ? "Показать ответ" : "Скрыть ответ"}</button>` : ""}<span id="verdict">${s.hideAnswer ? "" : verdictText(t,s)}</span></div>`;
+    }
+  } else {
+    html += `<textarea id="answer-input" placeholder="Напишите ответ здесь...">${esc(s.text)}</textarea>
+      <div class="row"><button class="btn primary" id="reveal" ${s.revealed?"disabled":""}>Показать эталон</button>${s.revealed ? `<button class="btn" id="toggle-answer">${s.hideAnswer ? "Показать ответ" : "Скрыть ответ"}</button>` : ""}<span class="hint">Самопроверка: сравните свой ответ с эталоном.</span></div>`;
+  }
+
+  const answerShown = (s.checked || s.revealed) && !s.hideAnswer;
+  if(t.model) html += `<div class="model ${answerShown ? "show" : ""}"><b>Эталон:</b>\n${esc(t.model)}</div>`;
+  html += `<div class="explain ${answerShown ? "show" : ""}"><b>Почему.</b> ${esc(t.explain)}</div>`;
+  html += `<div class="src"><b>Источник:</b> ${esc(t.source)}</div>`;
+  html += `<div class="notes">
+    <label for="note-input">Заметки для себя</label>
+    <textarea id="note-input" placeholder="Пустое поле — запишите мысль, чтобы запомнить. Сохраняется автоматически.">${esc(s.note || "")}</textarea>
+  </div>`;
+  html += `</article>`;
+
+  card.innerHTML = html;
+  if(isObjective(t) && t.type === "numeric" && s.checked && !s.hideAnswer){
+    $("#verdict").innerHTML = verdictText(t,s);
+    $("#verdict").className = eqNumeric(t,s) ? "verdict ok" : "verdict no";
+  }
+  updateChrome();
+}
+
+function eqNumeric(t,s){
+  const v = parseFloat(String(s.value).replace(",", "."));
+  return isFinite(v) && Math.abs(v - t.numeric) <= (t.tol || 0);
+}
+
+function verdictText(t,s){
+  if(!s.checked) return "";
+  if(t.type === "numeric"){
+    return eqNumeric(t,s)
+      ? `<span class="verdict ok">Верно</span>`
+      : `<span class="verdict no">Неверно — эталон ${t.numeric}</span>`;
+  }
+  const ok = eqSet(s.sel, t.answer);
+  return ok ? `<span class="verdict ok">Верно</span>`
+            : `<span class="verdict no">Неверно — зелёным отмечены верные варианты</span>`;
+}
+
+function renderFilters(){
+  let html = `<span class="flabel">Источник:</span>`;
+  html += `<button class="chip${!store.filter ? " on" : ""}" data-filter="">Все <b>${LIMIT}</b></button>`;
+  filterDefs().forEach(d => {
+    const n = TASKS.filter(d.test).length;
+    html += `<button class="chip${store.filter === d.key ? " on" : ""}" data-filter="${esc(d.key)}" title="${esc(d.title)}">${esc(d.label)} <b>${n}</b></button>`;
+  });
+  $("#filters").innerHTML = html;
+}
+
+function updateChrome(){
+  const idxs = visibleIdxs();
+  const p = seqPos(idxs);
+  const pos = p + 1;
+  const total = idxs.length;
+  $("#pos-top").textContent = `${pos} / ${total}`;
+  $("#pos").textContent = `${pos} / ${total} · ← → для листания`;
+  const doneCount = TASKS.filter(done).length;
+  $("#done-top").textContent = `${doneCount} / ${LIMIT}`;
+  let okCount = 0, errCount = 0;
+  TASKS.forEach(t=>{
+    const s = ts(t.id);
+    if(isObjective(t) && s.checked){
+      const good = t.type === "numeric" ? eqNumeric(t,s) : eqSet(s.sel, t.answer);
+      if(good) okCount++; else errCount++;
+    }
+  });
+  $("#ok-top").textContent = okCount;
+  $("#err-top").textContent = errCount;
+  $("#bar").style.width = (doneCount / LIMIT * 100).toFixed(1) + "%";
+  $("#prev").disabled = $("#prev-top").disabled = p <= 0;
+  $("#next").disabled = $("#next-top").disabled = p >= total - 1;
+  const dotsEl = $("#dots");
+  const slots = Math.max(7, Math.min(11, Math.floor((dotsEl.clientWidth || 330) / 30)));
+  dotsEl.innerHTML = pageItems(total, pos, slots).map(x=>{
+    if(x === "…") return `<span class="dot ellipsis">…</span>`;
+    const gi = idxs[x-1];
+    const cls = "dot" + (gi === store.idx ? " cur" : (done(TASKS[gi]) ? " done" : ""));
+    return `<button class="${cls}" data-jump="${gi}" title="${esc(TASKS[gi].id)}">${x}</button>`;
+  }).join("");
+  renderFilters();
+}
+
+/* ======================= ДЕЙСТВИЯ ======================= */
+card.addEventListener("click", e=>{
+  const opt = e.target.closest(".opt");
+  if(opt && !opt.disabled){
+    const t = TASKS[store.idx], s = ts(t.id), i = +opt.dataset.i;
+    if(t.type === "multi"){
+      s.sel = s.sel.includes(i) ? s.sel.filter(x=>x!==i) : s.sel.concat(i).sort((a,b)=>a-b);
+    } else {
+      s.sel = [i];
+    }
+    save(); render(); return;
+  }
+  if(e.target.id === "check"){
+    const t = TASKS[store.idx], s = ts(t.id);
+    if(t.type === "numeric"){
+      s.value = $("#answer-input").value;
+      if(s.value.trim() === ""){ alert("Введите число."); return; }
+    } else if(!s.sel.length){ alert("Выберите хотя бы один вариант."); return; }
+    s.checked = true; s.hideAnswer = false; save(); render(); return;
+  }
+  if(e.target.id === "reveal"){
+    const t = TASKS[store.idx], s = ts(t.id);
+    s.text = $("#answer-input").value;
+    s.revealed = true; s.hideAnswer = false; save(); render(); return;
+  }
+  if(e.target.id === "toggle-answer"){
+    const t = TASKS[store.idx], s = ts(t.id);
+    s.hideAnswer = !s.hideAnswer; save(); render(); return;
+  }
+  if(e.target.dataset.idea){
+    const t = TASKS[store.idx], s = ts(t.id);
+    s.idea = !s.idea; save(); render(); return;
+  }
+  if(e.target.dataset.copy){
+    const btn = e.target, old = btn.textContent;
+    copyText(payload(TASKS[store.idx])).then(ok=>{
+      btn.textContent = ok ? "Скопировано ✓" : "Не удалось";
+      btn.classList.add("ok");
+      setTimeout(()=>{ btn.textContent = old; btn.classList.remove("ok"); }, 1400);
+    });
+  }
+});
+
+card.addEventListener("input", e=>{
+  if(e.target.id === "note-input"){
+    ts(TASKS[store.idx].id).note = e.target.value;
+    save(); return;
+  }
+  if(e.target.id === "answer-input"){
+    const t = TASKS[store.idx], s = ts(t.id);
+    if(t.type === "numeric") s.value = e.target.value;
+    else s.text = e.target.value;
+    save();
+  }
+});
+
+function setPanel(open){
+  $("#nav-panel").hidden = !open;
+  $("#nav-toggle").setAttribute("aria-expanded", String(open));
+}
+$("#nav-toggle").addEventListener("click", ()=>setPanel($("#nav-panel").hidden));
+$("#panel-close").addEventListener("click", ()=>setPanel(false));
+document.addEventListener("click", e=>{
+  if($("#nav-panel").hidden) return;
+  if(e.target.closest("#nav-panel") || e.target.closest("#nav-toggle")) return;
+  setPanel(false);
+});
+
+$("#dots").addEventListener("click", e=>{
+  const b = e.target.closest("[data-jump]");
+  if(!b) return;
+  store.idx = +b.dataset.jump; save(); render(); setPanel(false);
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+$("#filters").addEventListener("click", e=>{
+  const b = e.target.closest("[data-filter]");
+  if(!b) return;
+  store.filter = b.dataset.filter || null;
+  const idxs = visibleIdxs();
+  if(idxs.indexOf(store.idx) === -1) store.idx = idxs[0] ?? 0;
+  save(); render(); setPanel(false);
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+function go(delta){
+  const idxs = visibleIdxs();
+  const target = seqPos(idxs) + delta;
+  if(target < 0 || target >= idxs.length) return;
+  store.idx = idxs[target]; save(); render(); window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#prev").addEventListener("click", ()=>go(-1));
+$("#next").addEventListener("click", ()=>go(1));
+$("#prev-top").addEventListener("click", ()=>go(-1));
+$("#next-top").addEventListener("click", ()=>go(1));
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape"){ setPanel(false); return; }
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "textarea" || tag === "input") return;
+  if(e.key === "ArrowLeft") go(-1);
+  if(e.key === "ArrowRight") go(1);
+});
+
+let resizeTimer;
+window.addEventListener("resize", ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(updateChrome, 120);
+});
+
+$("#reset").addEventListener("click", ()=>{
+  if(!confirm("Сбросить прогресс и вернуться к первому заданию?")) return;
+  store = { idx:0, tasks:{}, filter:null }; save(); render(); setPanel(false); window.scrollTo({top:0});
+});
+
+/* ======================= КОПИРОВАНИЕ ======================= */
+function payload(t){
+  let out = `Тема: ${t.topic}\nТип: ${t.type}\n`;
+  if(t.slide) out += `Слайд: ${t.slide}\n`;
+  if(t.files && t.files.length) out += `Файлы: ${t.files.join(", ")}\n`;
+  out += `\n`;
+  if(t.concept){
+    out += `[Зачем это нужно]\n${t.concept.story}\nВопрос на подумать: ${t.concept.question}\nНаправление мысли: ${t.concept.idea}\n\n`;
+  }
+  out += `Задание:\n${t.prompt}\n`;
+  if(t.code) out += `\nКод:\n${t.code}\n`;
+  if(t.images && t.images.length){
+    out += `\nИллюстрации:\n` + t.images.map(im=>`- ${im.caption} (${im.source})`).join("\n") + `\n`;
+  }
+  if(t.options){
+    out += `\nВарианты:\n` + t.options.map((o,i)=>`${i+1}. ${o}${t.answer.includes(i)?"   <-- верный":""}`).join("\n") + `\n`;
+    out += `\nПравильные ответы: ${t.answer.map(x=>x+1).join(", ")}\n`;
+  }
+  if(t.numeric !== undefined) out += `\nЭталонное число: ${t.numeric} (допуск ${t.tol||0})\n`;
+  if(t.model) out += `\nЭталон:\n${t.model}\n`;
+  out += `\nПочему:\n${t.explain}\n\nИсточник: ${t.source}\n`;
+  return out;
+}
+
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove();
+    return ok;
+  }
+}
+
+/* ======================= СТАРТ ======================= */
+const startView = visibleIdxs();
+if(startView.indexOf(store.idx) === -1) store.idx = startView[0] ?? 0;
+render();
+</script>
+</body>
+</html>
